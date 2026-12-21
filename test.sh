@@ -28,7 +28,7 @@ trap 'kill $QPID 2>/dev/null || true' EXIT
 echo "qemu pid $QPID, waiting up to ${TIMEOUT}s for login prompt..."
 deadline=$((SECONDS + TIMEOUT)); ok=0
 while [ $SECONDS -lt $deadline ]; do
-  if grep -aqE 'simorgh login:|Reached target.*Multi-User|login:' evidence/serial.log 2>/dev/null; then ok=1; break; fi
+  if grep -aqE 'simorgh login:|Welcome to Simorgh|Reached target.*Multi-User|login:' evidence/serial.log 2>/dev/null; then ok=1; break; fi
   kill -0 $QPID 2>/dev/null || break
   sleep 5
 done
