@@ -1,0 +1,54 @@
+name: build iso
+# Manual trigger only (owner preference).
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: "Arch snapshot date YYYY/MM/DD"
+        required: false
+        default: "2026/12/20"
+jobs:
+  build-and-boot-test:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache pacman packages
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/pacman/pkg
+          key: pacman-${{ inputs.snapshot }}-${{ hashFiles('profile/packages.x86_64') }}
+          restore-keys: |
+            pacman-${{ inputs.snapshot }}-
+      - name: Install build tools from pinned snapshot
+        run: |
+          printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -S --noconfirm --needed archiso qemu-base edk2-ovmf python
+      - name: Build ISO
+        env:
+          SNAPSHOT: ${{ inputs.snapshot }}
+        run: ./build.sh
+      - name: UEFI boot test (QEMU + OVMF)
+        run: ./test.sh out/*.iso 600
+      - name: Upload boot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-evidence
+          path: |
+            evidence/serial.log
+            evidence/screen.png
+            out/sha256sums.txt
+          retention-days: 30
+      - name: Upload ISO
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: simorgh-iso
+          path: out/*.iso
+          retention-days: 7
+          compression-level: 0

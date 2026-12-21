@@ -1,2 +1,30 @@
-# simorgh
-Simorgh — a polished Arch Linux remaster
+# Simorgh (سیمرغ)
+
+A polished, lightweight Arch Linux remaster for daily use, gaming, and development.
+KDE Plasma, Calamares installer, Btrfs snapshots, first-class Persian support.
+Not an independent distribution: official Arch repos, full pacman compatibility,
+no telemetry. See [PLAN.md](PLAN.md) and [AGENTS.md](AGENTS.md).
+
+Status: Phase 1 — minimal live ISO, UEFI boot verified in QEMU on CI.
+KDE desktop (Phase 2) and the Calamares installer (Phase 3) come next.
+
+## Build
+
+CI (recommended): run the **build iso** workflow manually from the Actions tab.
+It builds in a privileged Arch container, caches pacman packages between runs,
+pins a dated Arch snapshot, boot-tests the ISO in QEMU+OVMF, and uploads the ISO
+plus boot evidence (serial log + screenshot) as artifacts.
+
+Locally on Arch:
+
+```sh
+sudo pacman -S archiso qemu-base edk2-ovmf
+./build.sh            # ISO + sha256 in out/
+./test.sh out/*.iso   # UEFI boot test, evidence in evidence/
+```
+
+`SNAPSHOT=YYYY/MM/DD ./build.sh` overrides the pinned package snapshot.
+
+## License
+
+MIT

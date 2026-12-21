@@ -1,0 +1,9 @@
+NAME="Simorgh"
+PRETTY_NAME="Simorgh"
+ID=simorgh
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;23;147;209"
+HOME_URL="https://github.com/mmdos32/simorgh"
+DOCUMENTATION_URL="https://wiki.archlinux.org/"
+LOGO=simorgh-logo

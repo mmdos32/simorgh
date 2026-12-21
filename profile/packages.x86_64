@@ -1,0 +1,16 @@
+# Simorgh Phase 1: minimal live system. KDE/Calamares arrive in later phases.
+base
+linux
+linux-lts
+linux-firmware
+intel-ucode
+amd-ucode
+mkinitcpio-archiso
+networkmanager
+grub
+efibootmgr
+btrfs-progs
+dosfstools
+rsync
+sudo
+kbd

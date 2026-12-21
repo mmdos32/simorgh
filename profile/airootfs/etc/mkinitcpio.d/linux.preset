@@ -1,0 +1,4 @@
+ALL_kver='/boot/vmlinuz-linux'
+PRESETS=('archiso')
+archiso_config='/etc/mkinitcpio.conf.d/archiso.conf'
+archiso_image="/boot/initramfs-linux.img"
