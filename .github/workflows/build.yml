@@ -27,7 +27,7 @@ jobs:
         run: |
           printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
           pacman -Sy --noconfirm archlinux-keyring
-          pacman -S --noconfirm --needed archiso qemu-base edk2-ovmf python
+          pacman -S --noconfirm --needed archiso grub qemu-base edk2-ovmf python
       - name: Build ISO
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
