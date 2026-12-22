@@ -383,7 +383,7 @@ def main():
         proc.kill()
     for lf in ("/tmp/calamares-test.log", "/root/.cache/calamares/session.log",
                "/home/simorgh/.cache/calamares/session.log"):
-        tail = run(["tail", "-n", "150", lf]).stdout
+        tail = run(["tail", "-n", "600", lf]).stdout
         log(f"tail {lf}:\n" + (tail or "(empty/missing)"))
     log("ldd missing: " + run(["bash", "-c",
         "ldd /usr/bin/calamares 2>/dev/null | grep 'not found' || echo none"]).stdout.strip())
