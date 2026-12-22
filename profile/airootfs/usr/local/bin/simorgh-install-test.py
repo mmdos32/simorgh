@@ -315,7 +315,7 @@ def verify():
     check("fstab @snapshots", "subvol=/@snapshots" in fstab)
     grub = read("/boot/grub/grub.cfg")
     log("grub.cfg timeout lines: " + repr(
-        [l for l in grub.splitlines() if "timeout" in l or "recordfail" in l]))
+        [l for l in grub.splitlines() if "timeout" in l or "recordfail" in l or "terminal" in l]))
     log("grub.cfg linux lines: " + repr(
         [l.strip() for l in grub.splitlines() if "linux" in l and "vmlinuz" in l][:4]))
     log("grubenv: " + repr(read("/boot/grub/grubenv")[:200]))

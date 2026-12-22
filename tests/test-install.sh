@@ -118,7 +118,7 @@ qemu-system-x86_64 \
   -drive if=pflash,format=raw,file="$EV/OVMF_VARS.fd" \
   -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
   -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
-  -device qemu-xhci -device usb-kbd \
+  -usb -device usb-kbd \
   -display none -serial file:"$EV/serial-installed.log" \
   -monitor unix:"$EV/monitor.sock",server,nowait &
 QPID=$!
@@ -130,7 +130,7 @@ while [ $SECONDS -lt $deadline ]; do
   if [ $((SECONDS - phase2_start)) -gt 60 ] && [ $(( (SECONDS - phase2_start) % 30 )) -lt 5 ]; then
     echo "pressing enter at GRUB menu (t=$((SECONDS - phase2_start))s)"
     [ $sent_ret -eq 0 ] && screenshot installed-grub
-    sendkey ret; sent_ret=1
+    sendkey ret; sleep 2; sendkey kp_enter; sent_ret=1
   fi
   kill -0 $QPID 2>/dev/null || break
   sleep 5
