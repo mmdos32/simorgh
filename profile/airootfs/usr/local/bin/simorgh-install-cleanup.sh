@@ -55,6 +55,38 @@ fallback_options="-S autodetect"
 EOF
 done
 
+# fstab fix: Calamares 3.4 fstab module misses btrfs subvolume entries
+# when KPMCore reports the fs type as "Btrfs" (capital B, kpmcore 26).
+# Subvolumes exist and were mounted during install; make fstab match.
+# Only touches entries that are missing, so manual layouts with separate
+# partitions keep their own fstab lines.
+if grep -qE '[[:space:]]/[[:space:]]+btrfs[[:space:]]' /etc/fstab && \
+   ! grep -q 'subvol=' /etc/fstab && \
+   btrfs subvolume list / 2>/dev/null | grep -q 'path @$'; then
+  echo "simorgh-install-cleanup: fixing btrfs subvolume fstab entries"
+  python3 - <<'PYEOF'
+import re, subprocess
+subs = subprocess.run(["btrfs", "subvolume", "list", "/"],
+                      capture_output=True, text=True).stdout
+have = {m.group(1) for m in re.finditer(r"path (\S+)$", subs, re.M)}
+lines = open("/etc/fstab").read().splitlines()
+out, root_uuid, root_opts = [], None, "defaults,noatime,compress=zstd,space_cache=v2"
+for line in lines:
+    f = line.split()
+    if len(f) >= 4 and f[1] == "/" and f[2] == "btrfs":
+        root_uuid, root_opts = f[0], f[3]
+        line = f"{f[0]} / btrfs subvol=/@,{f[3]} 0 0"
+    out.append(line)
+existing = {l.split()[1] for l in lines if len(l.split()) >= 2
+            and not l.startswith("#")}
+for mp, sv in [("/home", "@home"), ("/var/log", "@var_log"),
+               ("/.snapshots", "@snapshots")]:
+    if root_uuid and sv in have and mp not in existing:
+        out.append(f"{root_uuid} {mp} btrfs subvol=/{sv},{root_opts} 0 0")
+open("/etc/fstab", "w").write("\n".join(out) + "\n")
+PYEOF
+fi
+
 # Pacman keyring for the installed system (rolling updates from Arch repos)
 pacman-key --init
 pacman-key --populate archlinux
