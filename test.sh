@@ -20,9 +20,12 @@ cp "$OVMF_VARS_SRC" evidence/OVMF_VARS.fd
 rm -f evidence/serial.log evidence/screen.ppm evidence/screen.png evidence/monitor.sock
 ACCEL=(-cpu qemu64)
 if [ -w /dev/kvm ]; then ACCEL=(-enable-kvm -cpu host); echo "using KVM"; else echo "no KVM, TCG emulation"; fi
+GPU=(-vga std)
+if qemu-system-x86_64 -device help 2>/dev/null | grep -q 'virtio-vga'; then GPU=(-device virtio-vga); fi
+echo "gpu: ${GPU[*]}"
 qemu-system-x86_64 \
   -machine q35 "${ACCEL[@]}" -m 4096 -smp 4 \
-  -device virtio-vga \
+  "${GPU[@]}" \
   -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
   -drive if=pflash,format=raw,file=evidence/OVMF_VARS.fd \
   -cdrom "$ISO" -boot d \

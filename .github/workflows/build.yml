@@ -8,12 +8,12 @@ on:
         required: false
         default: "2026/12/20"
 jobs:
-  build-and-boot-test:
+  build:
     runs-on: ubuntu-latest
     container:
       image: archlinux:latest
       options: --privileged
-    timeout-minutes: 150
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Cache pacman packages
@@ -34,7 +34,7 @@ jobs:
         run: |
           printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
           pacman -Sy --noconfirm archlinux-keyring
-          pacman -S --noconfirm --needed archiso grub qemu-base edk2-ovmf python
+          pacman -S --noconfirm --needed archiso grub python
       - name: Build paru from AUR (non-root, local repo)
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
@@ -43,6 +43,34 @@ jobs:
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
         run: ./build.sh
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: simorgh-iso
+          path: |
+            out/*.iso
+            out/sha256sums.txt
+          retention-days: 7
+          compression-level: 0
+  boot-test:
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged --device=/dev/kvm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: simorgh-iso
+          path: out
+      - name: Install QEMU from pinned snapshot
+        run: |
+          printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu edk2-ovmf python
       - name: UEFI boot test (QEMU + OVMF, Plasma desktop)
         run: ./test.sh out/*.iso 900
       - name: Upload boot evidence
@@ -55,11 +83,3 @@ jobs:
             evidence/screen.png
             out/sha256sums.txt
           retention-days: 30
-      - name: Upload ISO
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: simorgh-iso
-          path: out/*.iso
-          retention-days: 7
-          compression-level: 0
