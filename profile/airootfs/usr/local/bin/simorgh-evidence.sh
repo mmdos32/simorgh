@@ -18,6 +18,14 @@ for i in $(seq 1 90); do
     fc-list 2>/dev/null | grep -i -m1 vazir || true
     locale -a 2>/dev/null | grep -i -m1 '^fa_IR' || true
     systemctl is-active sddm NetworkManager pipewire 2>/dev/null || true
+    calamares --version 2>/dev/null | head -1 || true
+    # CI automated install test: only with the explicit kernel flag
+    # (set by tests/test-install.sh via direct kernel boot, never in the
+    # GRUB menu) and a SIMORGH-TEST-DISK virtual disk attached.
+    if grep -q 'simorgh.installtest=1' /proc/cmdline; then
+      echo "SIMORGH_INSTALLTEST_START"
+      python3 /usr/local/bin/simorgh-install-test.py || echo "SIMORGH_INSTALLTEST_RC $?"
+    fi
     exit 0
   fi
   if [ $((i % 6)) -eq 0 ]; then

@@ -19,4 +19,8 @@ file_permissions=(
   ["/root"]="0:0:750"
   ["/root/customize_airootfs.sh"]="0:0:755"
   ["/usr/local/bin/simorgh-evidence.sh"]="0:0:755"
+  ["/usr/local/bin/simorgh-installer"]="0:0:755"
+  ["/usr/local/bin/simorgh-install-cleanup.sh"]="0:0:755"
+  ["/usr/local/bin/simorgh-install-test.py"]="0:0:755"
+  ["/etc/skel/Desktop/install-simorgh.desktop"]="0:0:755"
 )

@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""CI automated Calamares install test (live ISO only).
+
+Triggered ONLY by the kernel cmdline flag simorgh.installtest=1 (set by
+tests/test-install.sh via direct kernel boot; never in the GRUB menu) and
+only when a disk with serial SIMORGH-TEST-DISK is attached. It preseeds
+the installer (erase-disk choice, test user), launches the real Calamares
+GUI on the live Plasma session, and drives it through the AT-SPI
+accessibility tree: Next through welcome/locale/keyboard/partition,
+fills the password on the users page, Install on summary, waits for the
+exec phase, clicks Done. Then it verifies the installed disk (btrfs
+subvolumes, fstab, grub entries, created user, live bits gone) and
+powers off. Markers go to stdout, which the evidence service forwards
+to the serial console via /dev/kmsg.
+
+This is GUI automation of the real installer, not an unattended mode:
+Calamares has no answer-file mechanism, so the pages a human would see
+are exactly the pages driven here.
+"""
+import glob
+import os
+import re
+import subprocess
+import sys
+import time
+
+PASSWORD = "simorgh1"
+DEADLINE = time.time() + 50 * 60
+
+
+def log(msg):
+    print(f"SIMORGH_INSTALL {msg}", flush=True)
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def guard():
+    cmdline = open("/proc/cmdline").read()
+    if "simorgh.installtest=1" not in cmdline:
+        log("SKIP no installtest flag")
+        return False
+    ids = " ".join(os.listdir("/dev/disk/by-id")) if os.path.isdir("/dev/disk/by-id") else ""
+    if "SIMORGH-TEST" not in ids:
+        log(f"FAIL test disk serial not found: {ids}")
+        return False
+    log(f"guard ok, disks: {run(['lsblk', '-dno', 'NAME,SIZE,MODEL,SERIAL']).stdout.strip()}")
+    return True
+
+
+def preseed():
+    p = "/etc/calamares/modules/partition.conf"
+    s = open(p).read().replace("initialPartitioningChoice: none",
+                                "initialPartitioningChoice: erase")
+    open(p, "w").write(s)
+    u = "/etc/calamares/modules/users.conf"
+    s = open(u).read()
+    if "presets:" not in s:
+        s += ("\npresets:\n"
+              "    fullName:\n        value: \"Test User\"\n        editable: true\n"
+              "    loginName:\n        value: \"tester\"\n        editable: true\n")
+        open(u, "w").write(s)
+    log("preseeded erase-disk + test user")
+
+
+def session_env():
+    runtime = "/run/user/1000"
+    wayland = sorted(glob.glob(runtime + "/wayland-*"))
+    wayland = [w for w in wayland if not w.endswith(".lock")]
+    env = dict(os.environ)
+    env.update({
+        "XDG_RUNTIME_DIR": runtime,
+        "WAYLAND_DISPLAY": os.path.basename(wayland[0]) if wayland else "wayland-0",
+        "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime}/bus",
+        "QT_LINUX_ACCESSIBILITY_ALWAYS_ON": "1",
+    })
+    return env
+
+
+def wait_desktop():
+    for _ in range(90):
+        if run(["pgrep", "-u", "simorgh", "-x", "plasmashell"]).returncode == 0:
+            log("desktop ready")
+            return True
+        time.sleep(5)
+    log("FAIL desktop never came up")
+    return False
+
+
+# ---- AT-SPI helpers -------------------------------------------------------
+
+def walk(obj, depth=0, out=None):
+    if out is None:
+        out = []
+    try:
+        name = obj.name or ""
+        role = obj.getRoleName()
+        state = obj.getState()
+        import pyatspi
+        showing = state.contains(pyatspi.STATE_SHOWING)
+        enabled = state.contains(pyatspi.STATE_ENABLED)
+        out.append((obj, name, role, showing, enabled))
+        for i in range(obj.childCount):
+            child = obj.getChildAtIndex(i)
+            if child:
+                walk(child, depth + 1, out)
+    except Exception:
+        pass
+    return out
+
+
+def find_app():
+    import pyatspi
+    desktop = pyatspi.Registry.getDesktop(0)
+    for i in range(desktop.childCount):
+        app = desktop.getChildAtIndex(i)
+        if app and "calamares" in (app.name or "").lower():
+            return app
+    return None
+
+
+def buttons(items):
+    return [(o, n) for (o, n, r, sh, en) in items
+            if sh and en and r in ("push button", "button") and n.strip()]
+
+
+def click(obj, label):
+    log(f"click {label!r}")
+    try:
+        obj.queryAction().doAction(0)
+        return True
+    except Exception as e:
+        log(f"click failed {label!r}: {e}")
+        return False
+
+
+def signature(items):
+    return tuple(sorted((r, n) for (o, n, r, sh, en) in items if sh and n.strip()))
+
+
+def set_passwords(items):
+    fields = [o for (o, n, r, sh, en) in items
+              if sh and en and r == "password text"]
+    if not fields:
+        return False
+    done = True
+    for f in fields:
+        try:
+            cur = f.queryText().getText(0, -1)
+        except Exception:
+            cur = ""
+        if cur:
+            continue
+        ok = False
+        try:
+            f.queryEditableText().setTextContents(PASSWORD)
+            ok = bool(f.queryText().getText(0, -1))
+        except Exception as e:
+            log(f"setTextContents failed: {e}")
+        if not ok:
+            # Fallback: focus + synthetic typing via ydotool/uinput.
+            try:
+                f.queryComponent().grabFocus()
+                time.sleep(0.5)
+                env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
+                subprocess.run(["ydotool", "type", "--key-delay", "60", PASSWORD],
+                               env=env, timeout=30)
+                ok = bool(f.queryText().getText(0, -1))
+            except Exception as e:
+                log(f"ydotool typing failed: {e}")
+        log(f"password field set: {ok}")
+        done = done and ok
+    return done
+
+
+def drive(proc):
+    last_sig = None
+    last_dump = 0
+    exec_seen = False
+    while time.time() < DEADLINE:
+        if proc.poll() is not None:
+            log(f"calamares exited rc={proc.returncode}")
+            return exec_seen
+        app = find_app()
+        if app is None:
+            time.sleep(3)
+            continue
+        items = walk(app)
+        sig = signature(items)
+        btns = buttons(items)
+        names = [n.strip() for (_, n) in btns]
+        if sig != last_sig:
+            labels = sorted({n.strip() for (o, n, r, sh, en) in items
+                             if sh and n.strip() and r in ("label", "heading", "push button", "button")})
+            log(f"page buttons={names} labels={labels[:12]}")
+            last_sig = sig
+        elif time.time() - last_dump > 120:
+            log(f"waiting, buttons={names}")
+            last_dump = time.time()
+
+        # Error dialog?
+        texts = " ".join(n for (o, n, r, sh, en) in items if sh)
+        if re.search(r"Installation Failed|failed to|Error", texts) and \
+                any(n in ("OK", "Close") for n in names):
+            log("FAIL installer error dialog")
+            for (o, n, r, sh, en) in items:
+                if sh and n.strip():
+                    log(f"  {r}: {n.strip()[:200]}")
+            return False
+
+        # Finished page
+        for (o, n) in btns:
+            if n.strip() == "Done":
+                click(o, "Done")
+                time.sleep(5)
+                return True
+        # Summary / confirm dialog
+        clicked = False
+        for want in ("Install now", "Install"):
+            for (o, n) in btns:
+                if n.strip() == want:
+                    exec_seen = True
+                    log("SIMORGH_INSTALL_EXEC starting")
+                    click(o, want)
+                    clicked = True
+                    break
+            if clicked:
+                break
+        if clicked:
+            time.sleep(5)
+            continue
+        # Users page passwords
+        pw = [1 for (o, n, r, sh, en) in items if sh and r == "password text"]
+        if pw:
+            set_passwords(items)
+            time.sleep(2)
+            items = walk(app)
+            btns = buttons(items)
+        # Next
+        for (o, n) in btns:
+            if n.strip() in ("Next", "Next >"):
+                click(o, "Next")
+                time.sleep(4)
+                break
+        else:
+            time.sleep(5)
+    log("FAIL drive timeout")
+    return False
+
+
+def verify():
+    ok = True
+    def check(label, cond, detail=""):
+        nonlocal ok
+        log(f"verify {label}: {'ok' if cond else 'FAIL'} {detail}")
+        ok = ok and cond
+    lsblk = run(["lsblk", "-f", "/dev/vda"]).stdout
+    log("lsblk:\n" + lsblk)
+    check("esp vfat", "vfat" in lsblk)
+    check("root btrfs", "btrfs" in lsblk)
+    os.makedirs("/mnt/verify", exist_ok=True)
+    r = run(["mount", "-o", "ro,subvol=/", "/dev/vda2", "/mnt/verify"])
+    check("mount top-level", r.returncode == 0, r.stderr.strip())
+    if r.returncode != 0:
+        return False
+    subs = run(["btrfs", "subvolume", "list", "/mnt/verify"]).stdout
+    log("subvolumes:\n" + subs)
+    for sv in ("@", "@home", "@var_log", "@snapshots"):
+        check(f"subvol {sv}", re.search(rf"path {re.escape(sv)}$", subs, re.M) is not None)
+    root = "/mnt/verify/@"
+    def read(p):
+        try:
+            return open(root + p).read()
+        except OSError:
+            return ""
+    passwd = read("/etc/passwd")
+    check("user tester", re.search(r"^tester:", passwd, re.M) is not None)
+    check("live user gone", re.search(r"^simorgh:", passwd, re.M) is None)
+    fstab = read("/etc/fstab")
+    log("fstab:\n" + fstab)
+    check("fstab @ compress=zstd", "subvol=/@" in fstab and "compress=zstd" in fstab)
+    check("fstab @home", "subvol=/@home" in fstab)
+    check("fstab @snapshots", "subvol=/@snapshots" in fstab)
+    grub = read("/boot/grub/grub.cfg")
+    check("grub linux entry", "vmlinuz-linux" in grub)
+    check("grub lts entry", "vmlinuz-linux-lts" in grub)
+    check("no autologin", not os.path.exists(root + "/etc/sddm.conf.d/autologin.conf"))
+    check("no evidence service", not os.path.exists(root + "/etc/systemd/system/simorgh-evidence.service"))
+    check("no calamares config", not os.path.exists(root + "/etc/calamares"))
+    check("no calamares binary", not os.path.exists(root + "/usr/bin/calamares"))
+    check("paru kept", os.path.exists(root + "/usr/bin/paru"))
+    check("tester home", os.path.isdir("/mnt/verify/@home/tester"))
+    kxk = ""
+    try:
+        kxk = open("/mnt/verify/@home/tester/.config/kxkbrc").read()
+    except OSError:
+        pass
+    check("keyboard us,ir alt+shift", "us,ir" in kxk and "alt_shift" in kxk)
+    esp = run(["mount", "-o", "ro", "/dev/vda1", "/mnt/verify-esp"]) \
+        if os.makedirs("/mnt/verify-esp", exist_ok=True) is None else None
+    if esp and esp.returncode == 0:
+        efi = []
+        for dp, _, fn in os.walk("/mnt/verify-esp"):
+            efi += [os.path.join(dp, f) for f in fn]
+        log("esp files: " + ", ".join(sorted(efi)))
+        check("grub efi binary", any("grub" in e.lower() and e.lower().endswith(".efi") for e in efi))
+        run(["umount", "/mnt/verify-esp"])
+    run(["umount", "/mnt/verify"])
+    return ok
+
+
+def main():
+    if not guard():
+        return 1
+    if not wait_desktop():
+        return 1
+    preseed()
+    env = session_env()
+    os.environ.update(env)
+    run(["runuser", "-u", "simorgh", "--", "env",
+         f"DBUS_SESSION_BUS_ADDRESS={env['DBUS_SESSION_BUS_ADDRESS']}",
+         "gsettings", "set", "org.gnome.desktop.interface",
+         "toolkit-accessibility", "true"])
+    # ydotool daemon for the typing fallback
+    subprocess.Popen(["ydotoold", "--socket-path=/tmp/.ydotool_socket"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2)
+    logf = open("/tmp/calamares-test.log", "w")
+    proc = subprocess.Popen(
+        ["runuser", "-u", "simorgh", "--", "env",
+         f"XDG_RUNTIME_DIR={env['XDG_RUNTIME_DIR']}",
+         f"WAYLAND_DISPLAY={env['WAYLAND_DISPLAY']}",
+         f"DBUS_SESSION_BUS_ADDRESS={env['DBUS_SESSION_BUS_ADDRESS']}",
+         "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1",
+         "sudo", "-E", "calamares", "-d"],
+        stdout=logf, stderr=subprocess.STDOUT)
+    log(f"calamares launched pid={proc.pid}")
+    time.sleep(10)
+    ok = drive(proc)
+    try:
+        proc.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    tail = run(["tail", "-n", "120", "/root/.cache/calamares/session.log"]).stdout
+    log("calamares session.log tail:\n" + tail)
+    if not ok:
+        log("SIMORGH_INSTALL_FAIL drive")
+        return 1
+    if not verify():
+        log("SIMORGH_INSTALL_FAIL verify")
+        return 1
+    log("SIMORGH_INSTALL_DONE")
+    return 0
+
+
+if __name__ == "__main__":
+    rc = main()
+    log(f"powering off rc={rc}")
+    subprocess.run(["systemctl", "poweroff"])
+    sys.exit(rc)

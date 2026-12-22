@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Launch Calamares as root from the live session. Live sudo is
+# passwordless (sudoers.d/simorgh); -E keeps WAYLAND_DISPLAY /
+# XDG_RUNTIME_DIR so the root GUI can open on the user's compositor.
+exec sudo -E calamares "$@"

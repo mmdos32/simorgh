@@ -23,26 +23,29 @@ jobs:
           key: pacman-${{ inputs.snapshot }}-${{ hashFiles('profile/packages.x86_64') }}
           restore-keys: |
             pacman-${{ inputs.snapshot }}-
-      - name: Cache locally built AUR packages (paru)
+      - name: Cache locally built AUR packages (paru, calamares, ...)
         uses: actions/cache@v4
         with:
           path: localrepo
-          key: localrepo-paru-${{ inputs.snapshot }}-v1
+          key: localrepo-aur-${{ inputs.snapshot }}-v2
           restore-keys: |
+            localrepo-aur-${{ inputs.snapshot }}-
             localrepo-paru-${{ inputs.snapshot }}-
       - name: Install build tools from pinned snapshot
         run: |
           printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
           pacman -Sy --noconfirm archlinux-keyring
           pacman -S --noconfirm --needed archiso grub python
-      - name: Build paru from AUR (non-root, local repo)
+      - name: Build AUR packages (non-root, local repo)
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
-        run: ./scripts/build-paru.sh
+        run: ./scripts/build-aur.sh
       - name: Build ISO
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
         run: ./build.sh
+      - name: Verify Calamares dependency checklist in airootfs
+        run: ./scripts/verify-deps.sh work
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
@@ -81,5 +84,40 @@ jobs:
           path: |
             evidence/serial.log
             evidence/screen.png
+            out/sha256sums.txt
+          retention-days: 30
+  install-test:
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged --device=/dev/kvm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: simorgh-iso
+          path: out
+      - name: Install QEMU from pinned snapshot
+        run: |
+          printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga edk2-ovmf python libarchive util-linux
+      - name: Calamares install test (virtual disk, then installed boot)
+        run: ./tests/test-install.sh out/*.iso 2700
+      - name: Upload install evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-evidence
+          path: |
+            evidence-install/serial-install.log
+            evidence-install/serial-installed.log
+            evidence-install/install-progress.png
+            evidence-install/install-final.png
+            evidence-install/installed-login.png
+            evidence-install/installed-desktop.png
             out/sha256sums.txt
           retention-days: 30

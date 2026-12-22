@@ -1,0 +1,31 @@
+# Basic installer identity only; real branding is Phase 5.
+---
+componentName: simorgh
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,600px
+sidebar: widget
+navigation: widget
+
+strings:
+    productName: Simorgh
+    shortProductName: Simorgh
+    version: "2026.12"
+    shortVersion: "2026.12"
+    versionedName: Simorgh 2026.12
+    shortVersionedName: Simorgh
+    bootloaderEntryName: Simorgh
+    productUrl: https://github.com/mmdos32/simorgh
+    supportUrl: https://github.com/mmdos32/simorgh
+    knownIssuesUrl: https://github.com/mmdos32/simorgh
+    releaseNotesUrl: https://github.com/mmdos32/simorgh
+
+slideshow: "slideshow.qml"
+
+style:
+    sidebarBackground: "#10222b"
+    sidebarText: "#ffffff"
+    sidebarTextCurrent: "#10222b"
+    sidebarTextSelect: "#7fd4c1"

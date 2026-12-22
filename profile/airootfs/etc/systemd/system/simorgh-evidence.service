@@ -5,7 +5,7 @@ After=sddm.service graphical.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/simorgh-evidence.sh
-TimeoutStartSec=900
+TimeoutStartSec=3600
 
 [Install]
 WantedBy=graphical.target

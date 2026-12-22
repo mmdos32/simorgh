@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Simorgh
+Comment=Install Simorgh to this computer
+Exec=simorgh-installer
+Icon=system-software-install
+Terminal=false
+Categories=System;
