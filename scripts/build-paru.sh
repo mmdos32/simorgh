@@ -18,6 +18,7 @@ else
   if [ -n "${SNAPSHOT:-}" ]; then
     printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$SNAPSHOT" > /etc/pacman.d/mirrorlist
   fi
+  sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
   pacman -Sy --noconfirm --needed base-devel git sudo
   id builder >/dev/null 2>&1 || useradd -m builder
   echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
@@ -29,7 +30,7 @@ else
       set -euo pipefail
       git clone --depth 1 https://aur.archlinux.org/${pkg}.git /tmp/aur-${pkg}
       cd /tmp/aur-${pkg}
-      makepkg --noconfirm -s
+      makepkg --noconfirm -s || makepkg --noconfirm -s
     "
     for f in /tmp/aur-${pkg}/*.pkg.tar.zst; do
       case "$f" in *-debug-*) ;; *) cp "$f" localrepo/ ;; esac
