@@ -232,9 +232,9 @@ def drive(pid):
                 return True
         # Summary / confirm dialog
         clicked = False
-        for want in ("Install now", "Install"):
+        for want in ("install now", "install"):
             for (o, n) in btns:
-                if n.strip() == want:
+                if n.strip().lower() == want:
                     exec_seen = True
                     log("SIMORGH_INSTALL_EXEC starting")
                     click(o, want)
