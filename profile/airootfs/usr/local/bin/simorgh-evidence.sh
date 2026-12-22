@@ -2,9 +2,10 @@
 # Live-ISO boot evidence: wait for the Plasma desktop, then report markers to
 # the serial console so CI can verify the desktop actually came up.
 # Harmless on real hardware (writes only to ttyS0 if present).
-# serial-getty owns ttyS0; ignore SIGTTOU so our writes are not stopped
-trap '' TTOU
-exec >/dev/ttyS0 2>&1 || exit 0
+# serial-getty owns ttyS0 and its termios (flow control) blocks plain writes
+# to the tty, so report through the kernel console instead: /dev/kmsg lines
+# are printed by printk to every console, including ttyS0 in CI.
+exec > >(while IFS= read -r line; do printf '<3>%s\n' "$line" > /dev/kmsg 2>/dev/null || true; done) 2>&1
 echo "SIMORGH_EVIDENCE_START $(date +%T)"
 ls -l /dev/dri/ 2>&1 || true
 ls /usr/share/wayland-sessions/ 2>&1 || true
