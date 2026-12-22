@@ -12,6 +12,10 @@ if [ -n "${SNAPSHOT:-}" ]; then
   echo "pinned snapshot: $SNAPSHOT"
 fi
 grep -m1 'archive.archlinux.org' profile/pacman.conf || true
+if ls localrepo/simorgh-local.db.tar.gz >/dev/null 2>&1 && ! grep -q 'simorgh-local' profile/pacman.conf; then
+  printf '\n[simorgh-local]\nSigLevel = Optional TrustAll\nServer = file://%s/localrepo\n' "$PWD" >> profile/pacman.conf
+  echo "local build repo enabled (paru)"
+fi
 mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" profile
 iso=$(ls -t "$OUT_DIR"/*.iso | head -1)
 sha256sum "$iso" | tee "$OUT_DIR/sha256sums.txt"

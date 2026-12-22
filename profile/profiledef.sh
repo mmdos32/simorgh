@@ -18,4 +18,5 @@ file_permissions=(
   ["/etc/sudoers.d/simorgh"]="0:0:440"
   ["/root"]="0:0:750"
   ["/root/customize_airootfs.sh"]="0:0:755"
+  ["/usr/local/bin/simorgh-evidence.sh"]="0:0:755"
 )

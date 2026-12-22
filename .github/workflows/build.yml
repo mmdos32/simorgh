@@ -13,7 +13,7 @@ jobs:
     container:
       image: archlinux:latest
       options: --privileged
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Cache pacman packages
@@ -23,17 +23,28 @@ jobs:
           key: pacman-${{ inputs.snapshot }}-${{ hashFiles('profile/packages.x86_64') }}
           restore-keys: |
             pacman-${{ inputs.snapshot }}-
+      - name: Cache locally built AUR packages (paru)
+        uses: actions/cache@v4
+        with:
+          path: localrepo
+          key: localrepo-paru-${{ inputs.snapshot }}-v1
+          restore-keys: |
+            localrepo-paru-${{ inputs.snapshot }}-
       - name: Install build tools from pinned snapshot
         run: |
           printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
           pacman -Sy --noconfirm archlinux-keyring
           pacman -S --noconfirm --needed archiso grub qemu-base edk2-ovmf python
+      - name: Build paru from AUR (non-root, local repo)
+        env:
+          SNAPSHOT: ${{ inputs.snapshot }}
+        run: ./scripts/build-paru.sh
       - name: Build ISO
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
         run: ./build.sh
-      - name: UEFI boot test (QEMU + OVMF)
-        run: ./test.sh out/*.iso 600
+      - name: UEFI boot test (QEMU + OVMF, Plasma desktop)
+        run: ./test.sh out/*.iso 900
       - name: Upload boot evidence
         if: always()
         uses: actions/upload-artifact@v4

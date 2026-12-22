@@ -1,10 +1,13 @@
-# Simorgh Phase 1: minimal live system. KDE/Calamares arrive in later phases.
+# Simorgh Phase 2: KDE Plasma live desktop, minimal apps (owner decision 2026-12-22).
+# NOT included on purpose: gwenview, spectacle, discover (Welcome-optional later),
+# Calamares (Phase 3), proprietary NVIDIA (post-install via Welcome).
 base
 linux
 linux-lts
 linux-firmware
 intel-ucode
 amd-ucode
+sof-firmware
 mkinitcpio-archiso
 networkmanager
 grub
@@ -14,3 +17,35 @@ dosfstools
 rsync
 sudo
 kbd
+mesa
+plasma-desktop
+kwin
+sddm
+plasma-nm
+plasma-pa
+kscreen
+powerdevil
+power-profiles-daemon
+xdg-desktop-portal-kde
+kde-gtk-config
+breeze
+breeze-gtk
+polkit-kde-agent
+pipewire
+pipewire-alsa
+pipewire-pulse
+wireplumber
+dolphin
+konsole
+kate
+firefox
+ark
+vazirmatn-fonts
+noto-fonts
+noto-fonts-emoji
+flatpak
+git
+base-devel
+bluez
+bluez-utils
+paru

@@ -7,7 +7,8 @@ no telemetry. See [PLAN.md](PLAN.md) and [AGENTS.md](AGENTS.md).
 
 Status: Phase 1 done — minimal live ISO (1.4 GiB), UEFI boot verified in QEMU on CI
 (run 50930578067, ISO + boot evidence in the run artifacts).
-KDE desktop (Phase 2) and the Calamares installer (Phase 3) come next.
+Phase 2 in progress: KDE Plasma live desktop, paru, minimal apps.
+The Calamares installer (Phase 3) comes next.
 
 ## Build
 
@@ -20,6 +21,7 @@ Locally on Arch:
 
 ```sh
 sudo pacman -S archiso qemu-base edk2-ovmf
+./scripts/build-paru.sh   # paru from AUR into localrepo/ (cached)
 ./build.sh            # ISO + sha256 in out/
 ./test.sh out/*.iso   # UEFI boot test, evidence in evidence/
 ```

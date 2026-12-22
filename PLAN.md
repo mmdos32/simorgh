@@ -5,7 +5,7 @@ verified in QEMU (login prompt on serial console, ~62s). Run:
 https://github.com/mmdos32/simorgh/actions/runs/50930578067
 ISO simorgh-2026.12.22-x86_64.iso, 1.4 GiB, sha256
 b0ba4d8c79d6217e9db54ceced24484d0ffaedd25d93d3a7467de99ae54cccc0.
-Next gate: Phase 2 (KDE desktop) needs owner approval.
+Phase 2 approved 2026-12-22: paru + minimal apps. In progress.
 Date: 2026-12-22. Agent: غلام (Muse). Owner host: NixOS.
 
 ## 1. Architecture
@@ -32,9 +32,11 @@ Date: 2026-12-22. Agent: غلام (Muse). Owner host: NixOS.
   btrfs-progs, dosfstools, rsync and full Calamares runtime deps (checklist in repo)
 - Desktop: plasma-desktop, plasma-nm, plasma-pa, sddm, kwin, kscreen, powerdevil,
   power-profiles-daemon, xdg-desktop-portal-kde
-- Apps: dolphin, konsole, kate, firefox, ark, spectacle, gwenview (final list at Phase 2 gate)
+- Apps (locked Phase 2): dolphin, konsole, kate, firefox, ark only.
+  spectacle/gwenview/discover are Welcome-optional later.
 - System: networkmanager, pipewire + wireplumber, bluez, flatpak, git, base-devel
-- AUR helper with PKGBUILD review (yay or paru — decided at Phase 2 gate; built locally)
+- AUR helper (locked Phase 2): paru, PKGBUILD review at its default (on),
+  built from AUR as non-root into a local build-time repo.
 - Fonts/i18n: vazirmatn-fonts, noto-fonts, noto-fonts-emoji; en_US UI, fa_IR generated,
   us+ir keyboard layouts, Alt+Shift toggle
 - NOT preinstalled: KDE Discover (Welcome-optional), gaming/dev bundles (Welcome-optional),
@@ -125,5 +127,5 @@ Consequences / options (owner decision needed):
 
 1. Build route: DECIDED 2026-12-22 — GitHub Actions CI, manual workflow_dispatch only.
 2. Repo: DECIDED — public mmdos32/simorgh, MIT.
-3. AUR helper: yay vs paru.
-4. App list trim at Phase 2 (gwenview/spectacle/ark in or out).
+3. AUR helper: DECIDED 2026-12-22 — paru.
+4. App list: DECIDED 2026-12-22 — minimal (dolphin/konsole/kate/firefox/ark).
