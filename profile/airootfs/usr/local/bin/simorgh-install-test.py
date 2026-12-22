@@ -314,7 +314,10 @@ def verify():
     check("fstab @home", "subvol=/@home" in fstab)
     check("fstab @snapshots", "subvol=/@snapshots" in fstab)
     grub = read("/boot/grub/grub.cfg")
-    log("grub.cfg head:\n" + "\n".join(grub.splitlines()[:45]))
+    log("grub.cfg timeout lines: " + repr(
+        [l for l in grub.splitlines() if "timeout" in l or "recordfail" in l]))
+    log("grub.cfg linux lines: " + repr(
+        [l.strip() for l in grub.splitlines() if "linux" in l and "vmlinuz" in l][:4]))
     log("grubenv: " + repr(read("/boot/grub/grubenv")[:200]))
     check("grub linux entry", "vmlinuz-linux" in grub)
     check("grub lts entry", "vmlinuz-linux-lts" in grub)
