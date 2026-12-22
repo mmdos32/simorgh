@@ -3,7 +3,7 @@
 # the serial console so CI can verify the desktop actually came up.
 # Harmless on real hardware (writes only to ttyS0 if present).
 exec >/dev/ttyS0 2>&1 || exit 0
-for _ in $(seq 1 120); do
+for _ in $(seq 1 72); do
   if pgrep -u simorgh -x plasmashell >/dev/null && pgrep -u simorgh -x kwin_wayland >/dev/null; then
     sleep 5
     echo "SIMORGH_DESKTOP_READY"
@@ -18,3 +18,6 @@ for _ in $(seq 1 120); do
 done
 echo "SIMORGH_DESKTOP_TIMEOUT"
 pgrep -a -u simorgh || true
+ls -l /dev/dri/ 2>&1 || true
+systemctl status sddm --no-pager 2>&1 | tail -20 || true
+journalctl -u sddm --no-pager 2>&1 | tail -40 || true
