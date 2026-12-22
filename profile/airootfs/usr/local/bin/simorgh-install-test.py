@@ -180,12 +180,25 @@ def drive(pid):
     last_sig = None
     last_dump = 0
     exec_seen = False
+    start = time.time()
     while time.time() < DEADLINE:
         if not os.path.exists(f"/proc/{pid}"):
             log("calamares process exited")
             return exec_seen
         app = find_app()
         if app is None:
+            if time.time() - last_dump > 30:
+                import pyatspi
+                desk = pyatspi.Registry.getDesktop(0)
+                names = []
+                for i in range(desk.childCount):
+                    a = desk.getChildAtIndex(i)
+                    names.append(a.name if a else None)
+                log(f"waiting for calamares a11y app, desktop apps={names}")
+                last_dump = time.time()
+            if not exec_seen and time.time() - start > 600:
+                log("FAIL calamares never appeared in a11y tree")
+                return False
             time.sleep(3)
             continue
         items = walk(app)
@@ -332,32 +345,35 @@ def main():
     for label, cmd in [
         ("id", ["runuser", "-u", "simorgh", "--", "id"]),
         ("sudo", ["runuser", "-u", "simorgh", "--", "sudo", "-n", "id"]),
-        ("version", ["runuser", "-u", "simorgh", "--", "env",
-                     "QT_QPA_PLATFORM=offscreen", "sudo", "-n",
-                     "calamares", "--version"]),
+        ("version", ["runuser", "-u", "simorgh", "--", "sudo", "-n", "env",
+                     "QT_QPA_PLATFORM=offscreen", "calamares", "--version"]),
         ("ls-etc", ["ls", "/etc/calamares", "/etc/calamares/modules"]),
     ]:
         r = run(cmd, timeout=60)
         log(f"preflight {label} rc={r.returncode}: {(r.stdout + r.stderr).strip()}")
+    # Calamares runs as root; dbus session bus auth is per-uid, so it can
+    # never join simorgh's session/a11y bus. Give it a root-owned session
+    # bus (at-spi bus auto-activates on it) and point the driver at the
+    # same bus. Wayland still comes from simorgh's runtime dir.
+    r = run(["dbus-daemon", "--session", "--fork",
+             "--print-address=1", "--print-pid=1"])
+    bus = r.stdout.strip().splitlines()[0] if r.stdout.strip() else ""
+    log(f"root session bus: {bus} rc={r.returncode} {r.stderr.strip()}")
     logf = open("/tmp/calamares-test.log", "w")
     proc = subprocess.Popen(
         ["runuser", "-u", "simorgh", "--", "env",
          f"XDG_RUNTIME_DIR={env['XDG_RUNTIME_DIR']}",
          f"WAYLAND_DISPLAY={env['WAYLAND_DISPLAY']}",
-         f"DBUS_SESSION_BUS_ADDRESS={env['DBUS_SESSION_BUS_ADDRESS']}",
+         f"DBUS_SESSION_BUS_ADDRESS={bus}",
          "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1",
          "sudo", "-E", "calamares", "-d"],
         stdout=logf, stderr=subprocess.STDOUT)
     log(f"calamares launched pid={proc.pid}")
     time.sleep(10)
-    # The AT-SPI drive loop must run as the session user: libatspi aborts
-    # (rc=134) when root connects to simorgh's accessibility bus.
+    # Drive loop in a subprocess (libatspi can abort) on the same
+    # root-owned bus as Calamares.
     driver = subprocess.Popen(
-        ["runuser", "-u", "simorgh", "--", "env",
-         f"XDG_RUNTIME_DIR={env['XDG_RUNTIME_DIR']}",
-         f"WAYLAND_DISPLAY={env['WAYLAND_DISPLAY']}",
-         f"DBUS_SESSION_BUS_ADDRESS={env['DBUS_SESSION_BUS_ADDRESS']}",
-         "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1",
+        ["env", f"DBUS_SESSION_BUS_ADDRESS={bus}",
          "python3", os.path.abspath(__file__), "--drive", str(proc.pid)])
     ok = driver.wait() == 0
     log(f"drive subprocess rc={driver.returncode} ok={ok}")
