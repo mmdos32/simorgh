@@ -290,8 +290,16 @@ def verify():
     log("lsblk:\n" + lsblk)
     check("esp vfat", "vfat" in lsblk)
     check("root btrfs", "btrfs" in lsblk)
+    check("boot ext4", "ext4" in lsblk)
+    parts = {}
+    for line in run(["lsblk", "-nlo", "NAME,FSTYPE", "/dev/vda"]).stdout.splitlines():
+        f = line.split()
+        if len(f) == 2:
+            parts.setdefault(f[1], "/dev/" + f[0])
+    log(f"partitions by fstype: {parts}")
     os.makedirs("/mnt/verify", exist_ok=True)
-    r = run(["mount", "-o", "ro,subvol=/", "/dev/vda2", "/mnt/verify"])
+    r = run(["mount", "-o", "ro,subvol=/", parts.get("btrfs", "/dev/vda3"),
+             "/mnt/verify"])
     check("mount top-level", r.returncode == 0, r.stderr.strip())
     if r.returncode != 0:
         return False
@@ -313,12 +321,17 @@ def verify():
     check("fstab @ compress=zstd", "subvol=/@" in fstab and "compress=zstd" in fstab)
     check("fstab @home", "subvol=/@home" in fstab)
     check("fstab @snapshots", "subvol=/@snapshots" in fstab)
-    grub = read("/boot/grub/grub.cfg")
+    os.makedirs("/mnt/verify-boot", exist_ok=True)
+    run(["mount", "-o", "ro", parts.get("ext4", "/dev/vda2"), "/mnt/verify-boot"])
+    try:
+        grub = open("/mnt/verify-boot/grub/grub.cfg").read()
+    except OSError:
+        grub = read("/boot/grub/grub.cfg")
     log("grub.cfg timeout lines: " + repr(
         [l for l in grub.splitlines() if "timeout" in l or "recordfail" in l or "terminal" in l]))
     log("grub.cfg linux lines: " + repr(
         [l.strip() for l in grub.splitlines() if "linux" in l and "vmlinuz" in l][:4]))
-    log("grubenv: " + repr(read("/boot/grub/grubenv")[:200]))
+    log("boot files: " + repr(sorted(os.listdir("/mnt/verify-boot")) if os.path.isdir("/mnt/verify-boot") else []))
     check("grub linux entry", "vmlinuz-linux" in grub)
     check("grub lts entry", "vmlinuz-linux-lts" in grub)
     check("no autologin", not os.path.exists(root + "/etc/sddm.conf.d/autologin.conf"))
