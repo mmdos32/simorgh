@@ -348,6 +348,10 @@ def main():
         ("version", ["runuser", "-u", "simorgh", "--", "sudo", "-n", "env",
                      "QT_QPA_PLATFORM=offscreen", "calamares", "--version"]),
         ("ls-etc", ["ls", "/etc/calamares", "/etc/calamares/modules"]),
+        ("partition-conf", ["cat", "/etc/calamares/modules/partition.conf"]),
+        ("btrfs", ["bash", "-c",
+                   "which mkfs.btrfs; grep btrfs /proc/filesystems; "
+                   "lsmod | grep btrfs; modprobe -n btrfs && echo modprobe-ok"]),
     ]:
         r = run(cmd, timeout=60)
         log(f"preflight {label} rc={r.returncode}: {(r.stdout + r.stderr).strip()}")
