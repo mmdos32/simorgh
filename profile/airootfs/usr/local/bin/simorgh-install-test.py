@@ -368,6 +368,10 @@ def main():
         ("btrfs", ["bash", "-c",
                    "which mkfs.btrfs; grep btrfs /proc/filesystems; "
                    "lsmod | grep btrfs; modprobe -n btrfs && echo modprobe-ok"]),
+        ("kpmcore", ["bash", "-c",
+                     "pacman -Q kpmcore btrfs-progs calamares; "
+                     "ls -l /usr/bin/*btrfs* 2>&1; mkfs.btrfs --version; "
+                     "btrfs --version; echo PATH=$PATH"]),
     ]:
         r = run(cmd, timeout=60)
         log(f"preflight {label} rc={r.returncode}: {(r.stdout + r.stderr).strip()}")
