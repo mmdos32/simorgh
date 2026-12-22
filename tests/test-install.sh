@@ -125,7 +125,10 @@ QPID=$!
 trap 'kill $QPID 2>/dev/null || true' EXIT
 deadline=$((SECONDS + 600)); ok=0; sent_ret=0; phase2_start=$SECONDS
 while [ $SECONDS -lt $deadline ]; do
-  if grep -aqiE 'Started Simple Desktop Display Manager|Reached target Graphical' \
+  # quiet boot: systemd unit messages do not reach serial, but the
+  # serial getty login prompt does once the system is fully up (SDDM
+  # itself is verified by the installed-login screenshot).
+  if grep -aqiE 'login:|Started Simple Desktop Display Manager|Reached target Graphical' \
        "$EV/serial-installed.log" 2>/dev/null; then ok=1; break; fi
   if [ $((SECONDS - phase2_start)) -gt 60 ] && [ $(( (SECONDS - phase2_start) % 30 )) -lt 5 ]; then
     echo "pressing enter at GRUB menu (t=$((SECONDS - phase2_start))s)"
