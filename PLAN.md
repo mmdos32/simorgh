@@ -1,16 +1,27 @@
 # Simorgh (سیمرغ) — Phase 0 Plan
 
-Status: Phase 2 DONE 2026-12-22. KDE Plasma 6.8.4 Wayland live desktop,
-SDDM autologin (Wayland greeter via KWin + layer-shell-qt), paru 2.2.1,
-minimal apps (dolphin/konsole/kate/firefox/ark), Vazirmatn + Noto fonts,
-fa_IR locale, us+ir keyboard. CI run:
-https://github.com/mmdos32/simorgh/actions/runs/50955773157 (success)
-ISO simorgh-2026.12.22-x86_64.iso, 2.2 GiB, sha256
-24f4a8b38d66c986535da1466433f602b0abd7be79eb65de6207a77058cf37e7.
-Evidence: QEMU+OVMF+KVM boot, SIMORGH_DESKTOP_READY at 30.6s guest uptime,
-desktop screenshot + serial log in the run's boot-evidence artifact.
-Phase 1 (base ISO, run 50930578067) done earlier the same day.
-Phase 3 (Calamares installer) needs owner gate approval.
+Status: Phase 3 DONE 2026-12-23 (Tehran). Calamares 3.4.2 installer
+(AUR, non-root CI build, local build repo) on the live desktop
+("Install Simorgh" icon). Automated CI install test drives the real
+Calamares GUI via AT-SPI onto a fresh 20G virtual disk: erase-disk,
+ESP 512M + ext4 /boot 1G (GRUB cannot read zstd-compressed btrfs files)
++ Btrfs root with @, @home, @var_log, @snapshots (compress=zstd),
+user creation, GRUB UEFI with linux + linux-lts entries, live-only bits
+removed (live user/autologin/evidence service/Calamares), paru and
+us+ir Alt+Shift keyboard kept. Installed disk then boots alone (ISO
+detached) to SDDM and the created user logs into Plasma.
+CI run: https://github.com/mmdos32/simorgh/actions/runs/51198497988
+(build + boot-test + install-test all success, snapshot 2026/12/20).
+ISO simorgh-2026.12.22-x86_64.iso, artifact 2,335,396,232 bytes
+(~2.18 GiB incl. checksum file), sha256
+258ac2d6af363b6e0ba3bc18571e011704ac41cab68736ac36f72d8e81adda45.
+Evidence: install-progress/installed-login/installed-desktop screenshots
++ serial logs in the run's install-evidence artifact.
+Manually unverified: manual/alongside/replace partitioning, LUKS,
+swap choices, non-default locale/keyboard in the installer, real
+hardware. Phase 4 (Snapper rollback) needs owner gate approval.
+Phase 2 (KDE desktop, run 50955773157) and Phase 1 (base ISO,
+run 50930578067) done 2026-12-22.
 Date: 2026-12-22. Agent: غلام (Muse). Owner host: NixOS.
 
 ## 1. Architecture
@@ -121,8 +132,8 @@ Consequences / options (owner decision needed):
 - Phase 1 — Base ISO: DONE 2026-12-22 (CI run 50930578067, boot evidence artifact).
 - Phase 2 — KDE desktop: DONE 2026-12-22 (run 50955773157, desktop screenshot
   + serial evidence in boot-evidence artifact).
-- Phase 3 — Installer: Calamares, Btrfs layout, LUKS optional, install to virtual
-  disk, installed system boots. Done = install log + boot screenshot.
+- Phase 3 — Installer: DONE 2026-12-23 (run 51198497988, automated GUI
+  install to virtual disk + installed boot to SDDM/desktop evidence).
 - Phase 4 — Snapshots: Snapper + snap-pac + grub-btrfs, rollback test.
 - Phase 5 — Branding: approved identity, themes, wallpaper, splash, GRUB theme.
 - Phase 6 — Welcome app: Kirigami, all actions tested.
