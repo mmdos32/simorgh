@@ -87,6 +87,20 @@ open("/etc/fstab", "w").write("\n".join(out) + "\n")
 PYEOF
 fi
 
+# GRUB cannot read zstd-compressed files on btrfs ("premature end of
+# file" loading the kernel, seen in CI). Keep /boot uncompressed:
+# set the compression property to none and rewrite the kernel files
+# already copied by unpackfs. Initramfs/grub.cfg created later inherit
+# the property from the /boot directory.
+if [ "$(stat -f -c %T /)" = "btrfs" ]; then
+  echo "simorgh-install-cleanup: disabling btrfs compression for /boot"
+  btrfs property set /boot compression none || true
+  for f in /boot/vmlinuz-* /boot/initramfs-* /boot/*-ucode.img; do
+    [ -f "$f" ] || continue
+    cp --reflink=never "$f" "$f.uncompressed" && mv "$f.uncompressed" "$f"
+  done
+fi
+
 # Pacman keyring for the installed system (rolling updates from Arch repos)
 pacman-key --init
 pacman-key --populate archlinux
