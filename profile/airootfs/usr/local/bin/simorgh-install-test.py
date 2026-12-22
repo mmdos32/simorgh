@@ -29,7 +29,9 @@ DEADLINE = time.time() + 50 * 60
 
 
 def log(msg):
-    print(f"SIMORGH_INSTALL {msg}", flush=True)
+    for line in str(msg).splitlines() or [""]:
+        print(f"SIMORGH_INSTALL {line}", flush=True)
+        time.sleep(0.03)  # avoid printk ratelimit dropping lines
 
 
 def run(cmd, **kw):
@@ -326,6 +328,16 @@ def main():
     subprocess.Popen(["ydotoold", "--socket-path=/tmp/.ydotool_socket"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2)
+    # Preflight through the exact launch route, so failures are visible.
+    for label, cmd in [
+        ("id", ["runuser", "-u", "simorgh", "--", "id"]),
+        ("sudo", ["runuser", "-u", "simorgh", "--", "sudo", "-n", "id"]),
+        ("version", ["runuser", "-u", "simorgh", "--", "sudo", "-n",
+                     "calamares", "--version"]),
+        ("ls-etc", ["ls", "/etc/calamares", "/etc/calamares/modules"]),
+    ]:
+        r = run(cmd, timeout=60)
+        log(f"preflight {label} rc={r.returncode}: {(r.stdout + r.stderr).strip()}")
     logf = open("/tmp/calamares-test.log", "w")
     proc = subprocess.Popen(
         ["runuser", "-u", "simorgh", "--", "env",
