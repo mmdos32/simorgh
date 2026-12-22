@@ -23,6 +23,12 @@ strings:
     releaseNotesUrl: https://github.com/mmdos32/simorgh
 
 slideshow: "slideshow.qml"
+slideshowAPI: 1
+
+images:
+    productLogo: "logo.png"
+    productIcon: "logo.png"
+    productWelcome: "logo.png"
 
 style:
     sidebarBackground: "#10222b"
