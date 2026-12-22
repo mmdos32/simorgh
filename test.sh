@@ -24,7 +24,7 @@ GPU=(-vga std)
 if qemu-system-x86_64 -device help 2>/dev/null | grep -q 'virtio-vga'; then GPU=(-device virtio-vga); fi
 echo "gpu: ${GPU[*]}"
 qemu-system-x86_64 \
-  -machine q35 "${ACCEL[@]}" -m 4096 -smp 4 \
+  -machine q35 "${ACCEL[@]}" -m 6144 -smp 4 \
   "${GPU[@]}" \
   -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
   -drive if=pflash,format=raw,file=evidence/OVMF_VARS.fd \

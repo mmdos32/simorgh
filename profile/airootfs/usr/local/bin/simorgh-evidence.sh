@@ -3,7 +3,10 @@
 # the serial console so CI can verify the desktop actually came up.
 # Harmless on real hardware (writes only to ttyS0 if present).
 exec >/dev/ttyS0 2>&1 || exit 0
-for _ in $(seq 1 72); do
+echo "SIMORGH_EVIDENCE_START $(date +%T)"
+ls -l /dev/dri/ 2>&1 || true
+ls /usr/share/wayland-sessions/ 2>&1 || true
+for i in $(seq 1 120); do
   if pgrep -u simorgh -x plasmashell >/dev/null && pgrep -u simorgh -x kwin_wayland >/dev/null; then
     sleep 5
     echo "SIMORGH_DESKTOP_READY"
@@ -14,10 +17,18 @@ for _ in $(seq 1 72); do
     systemctl is-active sddm NetworkManager pipewire 2>/dev/null || true
     exit 0
   fi
+  if [ $((i % 6)) -eq 0 ]; then
+    echo "SIMORGH_EVIDENCE_WAIT $((i * 5))s"
+    pgrep -a -u simorgh 2>/dev/null | head -20 || true
+    loginctl list-sessions --no-legend 2>/dev/null || true
+    df -h /run/archiso/cowspace / 2>/dev/null | tail -3 || true
+  fi
   sleep 5
 done
 echo "SIMORGH_DESKTOP_TIMEOUT"
 pgrep -a -u simorgh || true
 ls -l /dev/dri/ 2>&1 || true
+loginctl list-sessions 2>&1 || true
 systemctl status sddm --no-pager 2>&1 | tail -20 || true
-journalctl -u sddm --no-pager 2>&1 | tail -40 || true
+journalctl -u sddm --no-pager 2>&1 | tail -60 || true
+journalctl _UID=1000 --no-pager 2>&1 | tail -60 || true

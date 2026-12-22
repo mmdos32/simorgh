@@ -72,7 +72,7 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring
           pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga edk2-ovmf python
       - name: UEFI boot test (QEMU + OVMF, Plasma desktop)
-        run: ./test.sh out/*.iso 600
+        run: ./test.sh out/*.iso 900
       - name: Upload boot evidence
         if: always()
         uses: actions/upload-artifact@v4

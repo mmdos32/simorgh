@@ -31,6 +31,7 @@ kde-gtk-config
 breeze
 breeze-gtk
 polkit-kde-agent
+layer-shell-qt
 pipewire
 pipewire-alsa
 pipewire-pulse
