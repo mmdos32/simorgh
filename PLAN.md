@@ -1,7 +1,11 @@
 # Simorgh (سیمرغ) — Phase 0 Plan
 
-Status: Phase 0 approved by owner 2026-12-22 (build on CI). Phase 1 in progress:
-minimal archiso ISO + UEFI QEMU boot test on GitHub Actions.
+Status: Phase 1 DONE 2026-12-22. Minimal ISO built on GitHub Actions and UEFI-boot
+verified in QEMU (login prompt on serial console, ~62s). Run:
+https://github.com/mmdos32/simorgh/actions/runs/50930578067
+ISO simorgh-2026.12.22-x86_64.iso, 1.4 GiB, sha256
+b0ba4d8c79d6217e9db54ceced24484d0ffaedd25d93d3a7467de99ae54cccc0.
+Next gate: Phase 2 (KDE desktop) needs owner approval.
 Date: 2026-12-22. Agent: غلام (Muse). Owner host: NixOS.
 
 ## 1. Architecture
@@ -107,7 +111,7 @@ Consequences / options (owner decision needed):
 ## 9. Milestones
 
 - Phase 0 — Planning: this file + AGENTS.md. Gate: owner approval. DONE 2026-12-22.
-- Phase 1 — Base ISO: minimal archiso build, UEFI boot in QEMU. Done = boot log/screenshot. ← current
+- Phase 1 — Base ISO: DONE 2026-12-22 (CI run 50930578067, boot evidence artifact).
 - Phase 2 — KDE desktop: Plasma/Wayland, network, audio, Persian keyboard/fonts.
   Done = desktop screenshot + checklist.
 - Phase 3 — Installer: Calamares, Btrfs layout, LUKS optional, install to virtual

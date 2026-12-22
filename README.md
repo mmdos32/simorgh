@@ -5,7 +5,8 @@ KDE Plasma, Calamares installer, Btrfs snapshots, first-class Persian support.
 Not an independent distribution: official Arch repos, full pacman compatibility,
 no telemetry. See [PLAN.md](PLAN.md) and [AGENTS.md](AGENTS.md).
 
-Status: Phase 1 — minimal live ISO, UEFI boot verified in QEMU on CI.
+Status: Phase 1 done — minimal live ISO (1.4 GiB), UEFI boot verified in QEMU on CI
+(run 50930578067, ISO + boot evidence in the run artifacts).
 KDE desktop (Phase 2) and the Calamares installer (Phase 3) come next.
 
 ## Build
