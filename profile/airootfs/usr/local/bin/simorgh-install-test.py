@@ -342,8 +342,12 @@ def main():
         proc.wait(timeout=60)
     except subprocess.TimeoutExpired:
         proc.kill()
-    tail = run(["tail", "-n", "120", "/root/.cache/calamares/session.log"]).stdout
-    log("calamares session.log tail:\n" + tail)
+    for lf in ("/tmp/calamares-test.log", "/root/.cache/calamares/session.log",
+               "/home/simorgh/.cache/calamares/session.log"):
+        tail = run(["tail", "-n", "150", lf]).stdout
+        log(f"tail {lf}:\n" + (tail or "(empty/missing)"))
+    log("ldd missing: " + run(["bash", "-c",
+        "ldd /usr/bin/calamares 2>/dev/null | grep 'not found' || echo none"]).stdout.strip())
     if not ok:
         log("SIMORGH_INSTALL_FAIL drive")
         return 1
