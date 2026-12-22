@@ -405,6 +405,9 @@ def main():
                "/home/simorgh/.cache/calamares/session.log"):
         tail = run(["tail", "-n", "600", lf]).stdout
         log(f"tail {lf}:\n" + (tail or "(empty/missing)"))
+        if lf.endswith("session.log") and tail:
+            head = run(["head", "-n", "250", lf]).stdout
+            log(f"head {lf}:\n" + head)
     log("ldd missing: " + run(["bash", "-c",
         "ldd /usr/bin/calamares 2>/dev/null | grep 'not found' || echo none"]).stdout.strip())
     if not ok:
