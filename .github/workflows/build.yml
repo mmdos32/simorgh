@@ -34,7 +34,9 @@ jobs:
       - name: Install build tools from pinned snapshot
         run: |
           printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
-          pacman -Sy --noconfirm archlinux-keyring
+          sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
+          grep -q '^DisableDownloadTimeout' /etc/pacman.conf || sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
+          for i in 1 2 3; do pacman -Sy --noconfirm archlinux-keyring && break || sleep 15; done
           pacman -S --noconfirm --needed archiso grub python
       - name: Build AUR packages (non-root, local repo)
         env:
@@ -72,7 +74,9 @@ jobs:
       - name: Install QEMU from pinned snapshot
         run: |
           printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
-          pacman -Sy --noconfirm archlinux-keyring
+          sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
+          grep -q '^DisableDownloadTimeout' /etc/pacman.conf || sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
+          for i in 1 2 3; do pacman -Sy --noconfirm archlinux-keyring && break || sleep 15; done
           pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga edk2-ovmf python
       - name: UEFI boot test (QEMU + OVMF, Plasma desktop)
         run: ./test.sh out/*.iso 600
@@ -103,7 +107,9 @@ jobs:
       - name: Install QEMU from pinned snapshot
         run: |
           printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
-          pacman -Sy --noconfirm archlinux-keyring
+          sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
+          grep -q '^DisableDownloadTimeout' /etc/pacman.conf || sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
+          for i in 1 2 3; do pacman -Sy --noconfirm archlinux-keyring && break || sleep 15; done
           pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga edk2-ovmf python libarchive util-linux
       - name: Calamares install test (virtual disk, then installed boot)
         run: ./tests/test-install.sh out/*.iso 2700
