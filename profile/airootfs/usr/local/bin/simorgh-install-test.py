@@ -314,6 +314,8 @@ def verify():
     check("fstab @home", "subvol=/@home" in fstab)
     check("fstab @snapshots", "subvol=/@snapshots" in fstab)
     grub = read("/boot/grub/grub.cfg")
+    log("grub.cfg head:\n" + "\n".join(grub.splitlines()[:45]))
+    log("grubenv: " + repr(read("/boot/grub/grubenv")[:200]))
     check("grub linux entry", "vmlinuz-linux" in grub)
     check("grub lts entry", "vmlinuz-linux-lts" in grub)
     check("no autologin", not os.path.exists(root + "/etc/sddm.conf.d/autologin.conf"))

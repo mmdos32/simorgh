@@ -118,6 +118,7 @@ qemu-system-x86_64 \
   -drive if=pflash,format=raw,file="$EV/OVMF_VARS.fd" \
   -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
   -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
+  -device qemu-xhci -device usb-kbd \
   -display none -serial file:"$EV/serial-installed.log" \
   -monitor unix:"$EV/monitor.sock",server,nowait &
 QPID=$!
@@ -126,9 +127,9 @@ deadline=$((SECONDS + 600)); ok=0; sent_ret=0; phase2_start=$SECONDS
 while [ $SECONDS -lt $deadline ]; do
   if grep -aqiE 'Started Simple Desktop Display Manager|Reached target Graphical' \
        "$EV/serial-installed.log" 2>/dev/null; then ok=1; break; fi
-  if [ $sent_ret -eq 0 ] && [ $((SECONDS - phase2_start)) -gt 90 ]; then
-    echo "no serial output after 90s, pressing enter at GRUB menu"
-    screenshot installed-grub
+  if [ $((SECONDS - phase2_start)) -gt 60 ] && [ $(( (SECONDS - phase2_start) % 30 )) -lt 5 ]; then
+    echo "pressing enter at GRUB menu (t=$((SECONDS - phase2_start))s)"
+    [ $sent_ret -eq 0 ] && screenshot installed-grub
     sendkey ret; sent_ret=1
   fi
   kill -0 $QPID 2>/dev/null || break
