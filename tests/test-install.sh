@@ -122,10 +122,15 @@ qemu-system-x86_64 \
   -monitor unix:"$EV/monitor.sock",server,nowait &
 QPID=$!
 trap 'kill $QPID 2>/dev/null || true' EXIT
-deadline=$((SECONDS + 600)); ok=0
+deadline=$((SECONDS + 600)); ok=0; sent_ret=0; phase2_start=$SECONDS
 while [ $SECONDS -lt $deadline ]; do
   if grep -aqiE 'Started Simple Desktop Display Manager|Reached target Graphical' \
        "$EV/serial-installed.log" 2>/dev/null; then ok=1; break; fi
+  if [ $sent_ret -eq 0 ] && [ $((SECONDS - phase2_start)) -gt 90 ]; then
+    echo "no serial output after 90s, pressing enter at GRUB menu"
+    screenshot installed-grub
+    sendkey ret; sent_ret=1
+  fi
   kill -0 $QPID 2>/dev/null || break
   sleep 5
 done
