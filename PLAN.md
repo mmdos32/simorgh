@@ -1,11 +1,16 @@
 # Simorgh (سیمرغ) — Phase 0 Plan
 
-Status: Phase 1 DONE 2026-12-22. Minimal ISO built on GitHub Actions and UEFI-boot
-verified in QEMU (login prompt on serial console, ~62s). Run:
-https://github.com/mmdos32/simorgh/actions/runs/50930578067
-ISO simorgh-2026.12.22-x86_64.iso, 1.4 GiB, sha256
-b0ba4d8c79d6217e9db54ceced24484d0ffaedd25d93d3a7467de99ae54cccc0.
-Phase 2 approved 2026-12-22: paru + minimal apps. In progress.
+Status: Phase 2 DONE 2026-12-22. KDE Plasma 6.8.4 Wayland live desktop,
+SDDM autologin (Wayland greeter via KWin + layer-shell-qt), paru 2.2.1,
+minimal apps (dolphin/konsole/kate/firefox/ark), Vazirmatn + Noto fonts,
+fa_IR locale, us+ir keyboard. CI run:
+https://github.com/mmdos32/simorgh/actions/runs/50955773157 (success)
+ISO simorgh-2026.12.22-x86_64.iso, 2.2 GiB, sha256
+24f4a8b38d66c986535da1466433f602b0abd7be79eb65de6207a77058cf37e7.
+Evidence: QEMU+OVMF+KVM boot, SIMORGH_DESKTOP_READY at 30.6s guest uptime,
+desktop screenshot + serial log in the run's boot-evidence artifact.
+Phase 1 (base ISO, run 50930578067) done earlier the same day.
+Phase 3 (Calamares installer) needs owner gate approval.
 Date: 2026-12-22. Agent: غلام (Muse). Owner host: NixOS.
 
 ## 1. Architecture
@@ -114,8 +119,8 @@ Consequences / options (owner decision needed):
 
 - Phase 0 — Planning: this file + AGENTS.md. Gate: owner approval. DONE 2026-12-22.
 - Phase 1 — Base ISO: DONE 2026-12-22 (CI run 50930578067, boot evidence artifact).
-- Phase 2 — KDE desktop: Plasma/Wayland, network, audio, Persian keyboard/fonts.
-  Done = desktop screenshot + checklist.
+- Phase 2 — KDE desktop: DONE 2026-12-22 (run 50955773157, desktop screenshot
+  + serial evidence in boot-evidence artifact).
 - Phase 3 — Installer: Calamares, Btrfs layout, LUKS optional, install to virtual
   disk, installed system boots. Done = install log + boot screenshot.
 - Phase 4 — Snapshots: Snapper + snap-pac + grub-btrfs, rollback test.
