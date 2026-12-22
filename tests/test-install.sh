@@ -85,6 +85,12 @@ deadline=$((SECONDS + TIMEOUT)); ok=0; shot_exec=0
 while [ $SECONDS -lt $deadline ]; do
   if grep -aq 'SIMORGH_INSTALL_DONE' "$EV/serial-install.log" 2>/dev/null; then ok=1; break; fi
   if grep -aq 'SIMORGH_INSTALL_FAIL' "$EV/serial-install.log" 2>/dev/null; then break; fi
+  if grep -aq 'SIMORGH_INSTALLTEST_RC' "$EV/serial-install.log" 2>/dev/null; then
+    echo "guest install-test driver died"; break
+  fi
+  if [ $shot_exec -eq 0 ] && [ $SECONDS -gt 240 ]; then
+    screenshot install-progress; shot_exec=1
+  fi
   if [ $shot_exec -eq 0 ] && grep -aq 'SIMORGH_INSTALL_EXEC' "$EV/serial-install.log" 2>/dev/null; then
     sleep 20; screenshot install-progress; shot_exec=1
   fi

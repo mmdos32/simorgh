@@ -176,13 +176,13 @@ def set_passwords(items):
     return done
 
 
-def drive(proc):
+def drive(pid):
     last_sig = None
     last_dump = 0
     exec_seen = False
     while time.time() < DEADLINE:
-        if proc.poll() is not None:
-            log(f"calamares exited rc={proc.returncode}")
+        if not os.path.exists(f"/proc/{pid}"):
+            log("calamares process exited")
             return exec_seen
         app = find_app()
         if app is None:
@@ -332,7 +332,8 @@ def main():
     for label, cmd in [
         ("id", ["runuser", "-u", "simorgh", "--", "id"]),
         ("sudo", ["runuser", "-u", "simorgh", "--", "sudo", "-n", "id"]),
-        ("version", ["runuser", "-u", "simorgh", "--", "sudo", "-n",
+        ("version", ["runuser", "-u", "simorgh", "--", "env",
+                     "QT_QPA_PLATFORM=offscreen", "sudo", "-n",
                      "calamares", "--version"]),
         ("ls-etc", ["ls", "/etc/calamares", "/etc/calamares/modules"]),
     ]:
@@ -349,7 +350,17 @@ def main():
         stdout=logf, stderr=subprocess.STDOUT)
     log(f"calamares launched pid={proc.pid}")
     time.sleep(10)
-    ok = drive(proc)
+    # The AT-SPI drive loop must run as the session user: libatspi aborts
+    # (rc=134) when root connects to simorgh's accessibility bus.
+    driver = subprocess.Popen(
+        ["runuser", "-u", "simorgh", "--", "env",
+         f"XDG_RUNTIME_DIR={env['XDG_RUNTIME_DIR']}",
+         f"WAYLAND_DISPLAY={env['WAYLAND_DISPLAY']}",
+         f"DBUS_SESSION_BUS_ADDRESS={env['DBUS_SESSION_BUS_ADDRESS']}",
+         "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1",
+         "python3", os.path.abspath(__file__), "--drive", str(proc.pid)])
+    ok = driver.wait() == 0
+    log(f"drive subprocess rc={driver.returncode} ok={ok}")
     try:
         proc.wait(timeout=60)
     except subprocess.TimeoutExpired:
@@ -369,6 +380,14 @@ def main():
     log("SIMORGH_INSTALL_DONE")
     return 0
 
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--drive":
+    try:
+        sys.exit(0 if drive(int(sys.argv[2])) else 1)
+    except Exception:
+        import traceback
+        log("drive exception:\n" + traceback.format_exc())
+        sys.exit(1)
 
 if __name__ == "__main__":
     rc = main()
