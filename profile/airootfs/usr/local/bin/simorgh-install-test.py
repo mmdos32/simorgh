@@ -255,17 +255,19 @@ def drive(pid):
         # Partition page: explicitly click the Erase radio (preseeding
         # initialPartitioningChoice alone left Calamares on ext4 despite
         # the btrfs default -- the fs choice seems tied to user action).
-        if not getattr(drive, "erase_clicked", False):
+        if not getattr(drive, "erase_clicked", False) and \
+                any("Select storage device" in n for (o, n, r, sh, en) in items):
+            log("partition page tree: " + str(
+                [(rr, nn.strip()[:60], ee) for (oo, nn, rr, ss, ee) in items
+                 if ss][:60]))
             for (o, n, r, sh, en) in items:
-                if sh and en and n.strip().startswith("Erase disk") and \
-                        r in ("radio button", "check box", "toggle button"):
-                    log("partition page tree: " + str(
-                        [(rr, nn.strip()[:60]) for (oo, nn, rr, ss, ee) in items
-                         if ss and nn.strip()][:40]))
-                    click(o, "Erase disk radio")
-                    drive.erase_clicked = True
-                    time.sleep(3)
+                if sh and en and n.strip().startswith("Erase disk"):
+                    click(o, f"Erase disk ({r})")
                     break
+            drive.erase_clicked = True
+            time.sleep(3)
+            items = walk(app)
+            btns = buttons(items)
         # Next
         for (o, n) in btns:
             if n.strip() in ("Next", "Next >"):
