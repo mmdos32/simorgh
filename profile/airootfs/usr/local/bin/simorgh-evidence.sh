@@ -2,11 +2,13 @@
 # Live-ISO boot evidence: wait for the Plasma desktop, then report markers to
 # the serial console so CI can verify the desktop actually came up.
 # Harmless on real hardware (writes only to ttyS0 if present).
+# serial-getty owns ttyS0; ignore SIGTTOU so our writes are not stopped
+trap '' TTOU
 exec >/dev/ttyS0 2>&1 || exit 0
 echo "SIMORGH_EVIDENCE_START $(date +%T)"
 ls -l /dev/dri/ 2>&1 || true
 ls /usr/share/wayland-sessions/ 2>&1 || true
-for i in $(seq 1 120); do
+for i in $(seq 1 90); do
   if pgrep -u simorgh -x plasmashell >/dev/null && pgrep -u simorgh -x kwin_wayland >/dev/null; then
     sleep 5
     echo "SIMORGH_DESKTOP_READY"
@@ -22,6 +24,12 @@ for i in $(seq 1 120); do
     pgrep -a -u simorgh 2>/dev/null | head -20 || true
     loginctl list-sessions --no-legend 2>/dev/null || true
     df -h /run/archiso/cowspace / 2>/dev/null | tail -3 || true
+  fi
+  if [ "$i" -eq 12 ]; then
+    echo "SIMORGH_EVIDENCE_DIAG60"
+    ps aux 2>/dev/null | grep -E 'sddm|plasma|kwin|startplasma' | grep -v grep || true
+    journalctl -u sddm --no-pager 2>&1 | tail -80 || true
+    journalctl _UID=1000 --no-pager 2>&1 | tail -80 || true
   fi
   sleep 5
 done
