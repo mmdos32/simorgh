@@ -141,6 +141,10 @@ class Serial:
         # which would split the very strings we assert on.
         body = re.sub(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)", "", body)
         body = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", body)
+        body = body.replace("\r", "")
+        # Drop echoed command lines so expects cannot match the echo.
+        body = "\n".join(l for l in body.splitlines()
+                          if f"echo {marker}" not in l)
         if expect is not None and not re.search(expect, body, re.M):
             raise RuntimeError(f"expected {expect!r} from {cmd!r} "
                                f"(rc={rc}), got:\n{body}")
@@ -161,11 +165,12 @@ def stage_a(s):
           expect=r"active")
     s.run("grep -E 'TIMELINE_CREATE|TIMELINE_LIMIT_HOURLY|NUMBER_LIMIT=' "
           "/etc/snapper/configs/root", expect=r'TIMELINE_CREATE="yes"')
-    s.run("grep -c menuentry /boot/grub/grub-btrfs.cfg", expect=r"[1-9]")
-    s.run("grep -i 'Simorgh snapshots' /boot/grub/grub.cfg",
-          expect=r"Simorgh snapshots")
-    s.run("lsinitcpio /boot/initramfs-linux.img | grep -i overlay",
-          expect=r"overlay", timeout=120)
+    s.run("sudo grep -c menuentry /boot/grub/grub-btrfs.cfg",
+          expect=r"^[1-9]", password=True)
+    s.run("sudo grep -i 'Simorgh snapshots' /boot/grub/grub.cfg",
+          expect=r"Simorgh snapshots", password=True)
+    s.run("sudo lsinitcpio /boot/initramfs-linux.img | grep -i overlay",
+          expect=r"overlay", timeout=120, password=True)
     # Markers: root marker must roll back, home marker must survive.
     s.run("echo good | sudo tee /etc/simorgh-rollback-marker",
           expect=r"good", password=True)
@@ -192,7 +197,7 @@ def stage_a(s):
     s.run("snapper -c root list", expect=r"post")
     # grub-btrfsd must add the new snapshot to the GRUB menu by itself.
     for _ in range(12):
-        out = s.run("grep -c 'ci pre-break' /boot/grub/grub-btrfs.cfg || true",
+        out = s.run("sudo grep -c 'ci pre-break' /boot/grub/grub-btrfs.cfg || true",
                     check=False)
         if re.search(r"^[1-9]", out, re.M):
             break
@@ -208,7 +213,8 @@ def stage_a(s):
     # grub-btrfs menu structure: "Simorgh snapshots" submenu, inside it
     # one submenu per snapshot (description | date), inside that one
     # menuentry per kernel/initramfs/microcode combination.
-    entries = s.run("grep -E 'submenu|menuentry' /boot/grub/grub-btrfs.cfg")
+    entries = s.run("sudo grep -E 'submenu|menuentry' /boot/grub/grub-btrfs.cfg",
+                    password=True)
     snap_sub = None
     found_sub = None
     title = None
@@ -228,7 +234,7 @@ def stage_a(s):
         raise RuntimeError(
             f"snapshot entry not found (sub={found_sub!r} title={title!r})"
             f" in:\n{entries}")
-    submenu = s.run("grep -i submenu /boot/grub/grub.cfg")
+    submenu = s.run("sudo grep -i submenu /boot/grub/grub.cfg", password=True)
     m = re.search(r"submenu\s+'([^']*[Ss]napshot[^']*)'", submenu)
     sub = m.group(1) if m else "Simorgh snapshots"
     path = f"{sub}>{found_sub}>{title}"
