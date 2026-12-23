@@ -382,7 +382,8 @@ def verify():
     except OSError:
         gb = ""
     log("grub-btrfs.cfg menuentries: " + repr(
-        [l.strip() for l in gb.splitlines() if "menuentry" in l][:4]))
+        [l.strip() for l in gb.splitlines()
+         if "menuentry" in l or "submenu" in l][:8]))
     log("grub-btrfs.cfg linux lines: " + repr(
         [l.strip() for l in gb.splitlines() if "vmlinuz" in l][:4]))
     check("grub snapshot entry", "initial install" in gb and "vmlinuz-linux" in gb)

@@ -192,20 +192,35 @@ def stage_a(s):
           expect=r"broken", password=True)
     s.run("echo broken | sudo tee /etc/simorgh-broken-only",
           expect=r"broken", password=True)
-    entries = s.run("grep menuentry /boot/grub/grub-btrfs.cfg")
+    # grub-btrfs menu structure: "Simorgh snapshots" submenu, inside it
+    # one submenu per snapshot (description | date), inside that one
+    # menuentry per kernel/initramfs/microcode combination.
+    entries = s.run("grep -E 'submenu|menuentry' /boot/grub/grub-btrfs.cfg")
+    snap_sub = None
+    found_sub = None
     title = None
-    for m in re.finditer(r"menuentry\s+'([^']+)'", entries):
-        if "ci pre-break" in m.group(1):
-            title = m.group(1)
-            break
-    if not title:
-        raise RuntimeError(f"snapshot entry title not found in:\n{entries}")
+    for line in entries.splitlines():
+        m = re.search(r"(submenu|menuentry)\s+'([^']+)'", line)
+        if not m:
+            continue
+        kind, name = m.group(1), m.group(2)
+        if kind == "submenu":
+            snap_sub = name if "ci pre-break" in name else None
+            if snap_sub:
+                found_sub = snap_sub
+        elif snap_sub and title is None and \
+                "vmlinuz-linux & initramfs-linux.img" in name:
+            title = name
+    if not found_sub or not title:
+        raise RuntimeError(
+            f"snapshot entry not found (sub={found_sub!r} title={title!r})"
+            f" in:\n{entries}")
     submenu = s.run("grep -i submenu /boot/grub/grub.cfg")
     m = re.search(r"submenu\s+'([^']*[Ss]napshot[^']*)'", submenu)
     sub = m.group(1) if m else "Simorgh snapshots"
-    log(f"grub-reboot into {sub}>{title}")
-    s.run(f"sudo grub-reboot {shlex.quote(sub + '>' + title)}",
-          password=True)
+    path = f"{sub}>{found_sub}>{title}"
+    log(f"grub-reboot into {path}")
+    s.run(f"sudo grub-reboot {shlex.quote(path)}", password=True)
     s.run("sudo grub-editenv list", expect=r"next_entry")
     log("rebooting into snapshot")
     s.send("sudo reboot")
