@@ -30,14 +30,35 @@ if [ "$(id -u)" -ne 0 ]; then
   echo "simorgh-rollback: run with sudo" >&2
   exit 1
 fi
-if [ "$(stat -f -c %T /)" != "btrfs" ]; then
-  echo "simorgh-rollback: / is not btrfs, nothing to roll back" >&2
+# Find the btrfs filesystem UUID. From a normal boot / is the btrfs
+# root; from a GRUB snapshot boot / is a tmpfs overlay over the
+# read-only snapshot (grub-btrfs-overlayfs), so fall back to the
+# other btrfs mounts from fstab.
+UUID=""
+for mp in / /.snapshots /home /var/log; do
+  read -r u t <<<"$(findmnt -no UUID,FSTYPE "$mp" 2>/dev/null || true)"
+  if [ "$t" = "btrfs" ] && [ -n "$u" ]; then UUID="$u"; break; fi
+done
+if [ -z "$UUID" ]; then
+  echo "simorgh-rollback: no btrfs root filesystem found" >&2
   exit 1
 fi
-SNAP="/.snapshots/$NUM/snapshot"
-if [ ! -d "$SNAP" ]; then
-  echo "simorgh-rollback: snapshot $NUM not found at $SNAP" >&2
-  snapper -c root list >&2 || true
+
+TOP="$(mktemp -d /run/simorgh-top.XXXXXX)"
+cleanup() {
+  umount "$TOP" 2>/dev/null || true
+  rmdir "$TOP" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+mount -o subvolid=5 "UUID=$UUID" "$TOP"
+if [ ! -d "$TOP/@snapshots/$NUM/snapshot" ]; then
+  echo "simorgh-rollback: snapshot $NUM not found" >&2
+  ls "$TOP/@snapshots" >&2 || true
+  exit 1
+fi
+if [ ! -d "$TOP/@" ]; then
+  echo "simorgh-rollback: unexpected subvolume layout, aborting" >&2
   exit 1
 fi
 
@@ -47,20 +68,6 @@ if [ "$YES" -ne 1 ]; then
   echo "/home is not touched. A reboot is needed afterwards."
   read -r -p "Continue? [y/N] " answer
   case "$answer" in y|Y|yes|YES) ;; *) echo "aborted"; exit 1 ;; esac
-fi
-
-UUID="$(findmnt -no UUID /)"
-TOP="$(mktemp -d /run/simorgh-top.XXXXXX)"
-cleanup() {
-  umount "$TOP" 2>/dev/null || true
-  rmdir "$TOP" 2>/dev/null || true
-}
-trap cleanup EXIT
-
-mount -o subvolid=5 "UUID=$UUID" "$TOP"
-if [ ! -d "$TOP/@snapshots/$NUM/snapshot" ] || [ ! -d "$TOP/@" ]; then
-  echo "simorgh-rollback: unexpected subvolume layout, aborting" >&2
-  exit 1
 fi
 
 STAMP="$(date +%Y%m%d-%H%M%S)"

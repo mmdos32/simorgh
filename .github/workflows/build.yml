@@ -126,6 +126,7 @@ jobs:
             evidence-install/install-final.png
             evidence-install/installed-login.png
             evidence-install/grub-menu.png
+            evidence-install/grub-snapshot-menu.png
             evidence-install/snapshot-login.png
             evidence-install/rolledback-login.png
             evidence-install/rolledback-desktop.png
