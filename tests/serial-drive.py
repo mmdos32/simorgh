@@ -249,7 +249,9 @@ def stage_a(s):
     top = s.run("sudo grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg",
                 password=True)
     snap_idx = None
-    for i, line in enumerate(top.splitlines()):
+    top_lines = [l for l in top.splitlines()
+                 if l.startswith(("menuentry", "submenu"))]
+    for i, line in enumerate(top_lines):
         if "Simorgh snapshots" in line:
             snap_idx = i
             break
