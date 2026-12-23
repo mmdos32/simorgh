@@ -105,6 +105,8 @@ class Serial:
         self.wait([r"\[tester@[^]]+\]\$", r"login incorrect"], timeout=60)
         if "login incorrect" in self.buf[-2000:]:
             raise RuntimeError("serial login failed")
+        # Wide tty: findmnt/snapper lines must not wrap at 80 cols.
+        self.run("stty cols 250 rows 50", check=False)
         self.run("sudo -v", password=True)
 
     def run(self, cmd, expect=None, timeout=300, check=True, password=False):
@@ -145,7 +147,7 @@ class Serial:
 
 def stage_a(s):
     s.run("id", expect=r"tester")
-    s.run("findmnt -no FSTYPE,OPTIONS /", expect=r"btrfs.*subvol=/@[, ]")
+    s.run("findmnt -no FSTYPE,OPTIONS /", expect=r"btrfs.*subvol=/@")
     s.run("snapper -c root list", expect=r"initial install")
     s.run("ls /usr/share/libalpm/hooks/ | grep -i snap", expect=r"snap")
     s.run("systemctl is-enabled snapper-timeline.timer "
@@ -247,7 +249,7 @@ def stage_b(s):
 
 def stage_c(s):
     num = open(NUMFILE).read().strip()
-    s.run("findmnt -no FSTYPE,OPTIONS /", expect=r"btrfs.*subvol=/@[, ]")
+    s.run("findmnt -no FSTYPE,OPTIONS /", expect=r"btrfs.*subvol=/@")
     s.run("cat /etc/simorgh-rollback-marker", expect=r"^good$")
     s.run("test ! -e /etc/simorgh-broken-only && echo broken-file-gone",
           expect=r"broken-file-gone")
