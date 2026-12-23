@@ -1,27 +1,39 @@
 # Simorgh (سیمرغ) — Phase 0 Plan
 
-Status: Phase 3 DONE 2026-12-23 (Tehran). Calamares 3.4.2 installer
-(AUR, non-root CI build, local build repo) on the live desktop
-("Install Simorgh" icon). Automated CI install test drives the real
-Calamares GUI via AT-SPI onto a fresh 20G virtual disk: erase-disk,
-ESP 512M + ext4 /boot 1G (GRUB cannot read zstd-compressed btrfs files)
-+ Btrfs root with @, @home, @var_log, @snapshots (compress=zstd),
-user creation, GRUB UEFI with linux + linux-lts entries, live-only bits
-removed (live user/autologin/evidence service/Calamares), paru and
-us+ir Alt+Shift keyboard kept. Installed disk then boots alone (ISO
-detached) to SDDM and the created user logs into Plasma.
-CI run: https://github.com/mmdos32/simorgh/actions/runs/51198497988
-(build + boot-test + install-test all success, snapshot 2026/12/20).
-ISO simorgh-2026.12.22-x86_64.iso, artifact 2,335,396,232 bytes
-(~2.18 GiB incl. checksum file), sha256
-258ac2d6af363b6e0ba3bc18571e011704ac41cab68736ac36f72d8e81adda45.
-Evidence: install-progress/installed-login/installed-desktop screenshots
-+ serial logs in the run's install-evidence artifact.
+Status: Phase 4 DONE 2026-12-23 (Tehran). Snapper + snap-pac +
+grub-btrfs (official extra) in the installed system. Installer creates
+the Snapper root config around the existing @snapshots subvolume,
+retention timeline hourly 5 / daily 7 / weekly 3 / monthly 2 /
+yearly 0, number limit 10 (important 5), timeline + cleanup timers and
+grub-btrfsd enabled, "initial install" snapshot taken, GRUB
+"Simorgh snapshots" submenu generated. snap-pac hooks snapshot every
+pacman transaction pre/post. Rollback is `sudo simorgh-rollback <n>`
+(renames current @ aside, writable snapshot of the chosen snapshot
+becomes @; /home untouched) because GRUB/fstab pin subvol=@ so
+`snapper rollback` alone would not take effect. Snapshot boot entries
+use the current kernel/initramfs from the separate ext4 /boot with the
+snapshot as read-only root + tmpfs overlay: kernels/modules are NOT
+rolled back (linux-lts entry is the fallback). CI rollback test:
+install, marker + snapshot, real pacman transaction (snap-pac pre/post
+verified, grub-btrfsd menu update verified), break marker, boot the
+snapshot from the GRUB menu, roll back, reboot to reverted marker with
+/home intact and SDDM up, roll back again from a normal boot, reboot
+to SDDM/Plasma login as the created user.
+CI run: https://github.com/mmdos32/simorgh/actions/runs/51285526834
+(build + boot-test + install/rollback test all success, snapshot
+2026/12/20). ISO simorgh-2026.12.23-x86_64.iso, artifact
+2,336,989,576 bytes (~2.18 GiB incl. checksum file), sha256
+75524e4d664a1211448c01844ae141d761fb8ef8d90c0bf7a1d4f333219b5448.
+Evidence: GRUB snapshot menu, rolled-back login/desktop screenshots,
+serial logs and rollback transcripts in the run's install-evidence
+artifact.
 Manually unverified: manual/alongside/replace partitioning, LUKS,
-swap choices, non-default locale/keyboard in the installer, real
-hardware. Phase 4 (Snapper rollback) needs owner gate approval.
-Phase 2 (KDE desktop, run 50955773157) and Phase 1 (base ISO,
-run 50930578067) done 2026-12-22.
+swap choices, non-default locale/keyboard in the installer, snapshot
+setup on manual layouts (skips cleanly by design, untested), real
+hardware. Phase 5 (branding) needs owner gate approval.
+Phase 3 (installer, run 51198497988) done 2026-12-23; Phase 2 (KDE
+desktop, run 50955773157) and Phase 1 (base ISO, run 50930578067)
+done 2026-12-22.
 Date: 2026-12-22. Agent: غلام (Muse). Owner host: NixOS.
 
 ## 1. Architecture
@@ -134,7 +146,8 @@ Consequences / options (owner decision needed):
   + serial evidence in boot-evidence artifact).
 - Phase 3 — Installer: DONE 2026-12-23 (run 51198497988, automated GUI
   install to virtual disk + installed boot to SDDM/desktop evidence).
-- Phase 4 — Snapshots: Snapper + snap-pac + grub-btrfs, rollback test.
+- Phase 4 — Snapshots: DONE 2026-12-23 (run 51285526834, automated
+  snapshot boot + rollback test, GRUB menu/desktop evidence).
 - Phase 5 — Branding: approved identity, themes, wallpaper, splash, GRUB theme.
 - Phase 6 — Welcome app: Kirigami, all actions tested.
 - Phase 7 — Release: final tests, checksums, known issues, hosting decision, ISO.

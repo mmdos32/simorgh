@@ -5,14 +5,22 @@ KDE Plasma, Calamares installer, Btrfs snapshots, first-class Persian support.
 Not an independent distribution: official Arch repos, full pacman compatibility,
 no telemetry. See [PLAN.md](PLAN.md) and [AGENTS.md](AGENTS.md).
 
-Status: Phase 3 done — KDE Plasma 6.8 Wayland live desktop with SDDM autologin,
+Status: Phase 4 done — KDE Plasma 6.8 Wayland live desktop with SDDM autologin,
 paru, minimal apps (dolphin/konsole/kate/firefox/ark), Persian fonts/keyboard,
-and a working Calamares installer ("Install Simorgh" on the live desktop).
+a working Calamares installer ("Install Simorgh" on the live desktop), and
+Btrfs snapshots: Snapper (timeline + cleanup timers, modest retention),
+snap-pac pre/post snapshots on every pacman transaction, and a GRUB
+"Simorgh snapshots" submenu (grub-btrfs). Roll back with
+`sudo simorgh-rollback <snapshot-number>` from a snapshot boot or a normal
+boot, then reboot; /home is not touched. Note: /boot is a separate ext4
+partition, so snapshot entries boot the current kernel/initramfs with the
+snapshot as root — kernels themselves are not rolled back.
 Automated CI test installs onto a virtual disk (Btrfs @/@home/@var_log/
-@snapshots + zstd, ext4 /boot, GRUB UEFI, linux + linux-lts) and boots the
-installed system to SDDM/Plasma (run 51198497988, screenshots + serial logs
-in the install-evidence artifact). Snapper rollback (Phase 4) comes next,
-after owner approval.
+@snapshots + zstd, ext4 /boot, GRUB UEFI, linux + linux-lts), snapshots,
+breaks a marker, boots the snapshot from the GRUB menu, rolls back, and
+verifies the reverted system reaches SDDM/Plasma (run 51285526834,
+screenshots + serial logs in the install-evidence artifact). Branding
+(Phase 5) comes next, after owner approval.
 
 ## Build
 
