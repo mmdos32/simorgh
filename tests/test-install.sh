@@ -142,7 +142,7 @@ boot_installed() { # $1 stage letter, $2 screenshot basename or ""
   python3 tests/serial-drive.py "$EV/serial.sock" "$stage" \
     "$EV/rollback-transcript-$stage.log" "$EV/snapshot-num.txt" &
   DPID=$!
-  local deadline=$((SECONDS + 1200)) shot_done=0
+  local deadline=$((SECONDS + 1200)) shot_done=0 navigated=0
   while kill -0 $DPID 2>/dev/null; do
     if [ $SECONDS -gt $deadline ]; then
       echo "ROLLBACK TEST FAILED (stage $stage driver timeout)"
@@ -153,10 +153,20 @@ boot_installed() { # $1 stage letter, $2 screenshot basename or ""
     # GRUB may wait at the menu (recordfail); press enter until the
     # serial login prompt appears.
     if ! grep -aq 'login:' "$EV/serial-rollback-$stage.log" 2>/dev/null; then
-      if [ $shot_done -eq 0 ] && [ "$stage" = "B" ]; then
-        sleep 10; screenshot grub-menu; shot_done=1
+      if [ "$stage" = "B" ] && [ $navigated -eq 0 ]; then
+        # grub-reboot opened the "Simorgh snapshots" submenu with the
+        # header entry highlighted. Entries: header, snap-pac post,
+        # snap-pac pre, ci pre-break, initial install. Navigate like a
+        # user: down to ci pre-break, enter, down past header+fallback
+        # to the linux kernel entry, enter.
+        sleep 15; screenshot grub-menu
+        sendkey down; sleep 1; sendkey down; sleep 1; sendkey down; sleep 1
+        sendkey ret; sleep 3; screenshot grub-snapshot-menu
+        sendkey down; sleep 1; sendkey down; sleep 1; sendkey ret
+        navigated=1
+      elif [ "$stage" != "B" ]; then
+        sendkey ret
       fi
-      sendkey ret
     elif [ -n "$shot" ] && [ $shot_done -eq 0 ]; then
       sleep 20; screenshot "$shot"; shot_done=1
     fi

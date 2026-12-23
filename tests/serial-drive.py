@@ -212,54 +212,18 @@ def stage_a(s):
           expect=r"broken", password=True)
     # grub-btrfs menu structure: "Simorgh snapshots" submenu, inside it
     # one submenu per snapshot (description | date), inside that one
-    # menuentry per kernel/initramfs combination. Boot the snapshot
-    # entry via grub-reboot with a numeric index path ("2>3>2"):
-    # title paths do not descend past the first submenu here (the
-    # space-padded snapshot titles never match -- seen in CI), while
-    # numeric paths are plain GRUB default-entry syntax.
+    # menuentry per kernel/initramfs combination. Nested grub-reboot
+    # paths (title or numeric) do not descend into the configfile-loaded
+    # snapshots submenu in GRUB 2.16 (seen in CI: title path waits in
+    # the submenu, numeric path boots the firmware entry), so reboot
+    # into the submenu itself and let the harness navigate it with
+    # sendkey, exactly like a user at the boot menu.
     entries = s.run("sudo grep -E 'submenu|menuentry' /boot/grub/grub-btrfs.cfg",
                     password=True)
-    outer_idx = -1
-    ci_idx = None
-    inner_idx = -1
-    entry_idx = None
-    in_ci = False
-    for line in entries.splitlines():
-        m = re.search(r"(submenu|menuentry)\s+'([^']+)'", line)
-        if not m:
-            continue
-        kind, name = m.group(1), m.group(2)
-        if not line.startswith(" "):
-            # Top level of grub-btrfs.cfg: header entry + one submenu
-            # per snapshot.
-            outer_idx += 1
-            in_ci = kind == "submenu" and "ci pre-break" in name
-            if in_ci:
-                ci_idx = outer_idx
-                inner_idx = -1
-        elif in_ci:
-            inner_idx += 1
-            if entry_idx is None and kind == "menuentry" and \
-                    "vmlinuz-linux & initramfs-linux.img" in name:
-                entry_idx = inner_idx
-    if ci_idx is None or entry_idx is None:
-        raise RuntimeError(
-            f"snapshot entry not found (ci={ci_idx} entry={entry_idx})"
-            f" in:\n{entries}")
-    top = s.run("sudo grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg",
-                password=True)
-    snap_idx = None
-    top_lines = [l for l in top.splitlines()
-                 if l.startswith(("menuentry", "submenu"))]
-    for i, line in enumerate(top_lines):
-        if "Simorgh snapshots" in line:
-            snap_idx = i
-            break
-    if snap_idx is None:
-        raise RuntimeError(f"snapshots submenu not in grub.cfg:\n{top}")
-    path = f"{snap_idx}>{ci_idx}>{entry_idx}"
-    log(f"grub-reboot into snapshot entry {path}")
-    s.run(f"sudo grub-reboot '{path}'", password=True)
+    if "ci pre-break" not in entries:
+        raise RuntimeError(f"ci snapshot not in grub-btrfs.cfg:\n{entries}")
+    log("grub-reboot into Simorgh snapshots submenu")
+    s.run("sudo grub-reboot 'Simorgh snapshots'", password=True)
     s.run("sudo grub-editenv list", expect=r"next_entry")
     log("rebooting into snapshot")
     s.send("sudo reboot")
