@@ -162,7 +162,7 @@ boot_installed() { # $1 stage letter, $2 screenshot basename or ""
         # snap-pac pre, ci pre-break, initial install. Navigate like a
         # user: down to ci pre-break, enter, down past header+fallback
         # to the linux kernel entry, enter.
-        sleep 15; screenshot grub-menu
+        sleep 7; screenshot grub-menu
         sendkey down; sleep 1; sendkey down; sleep 1; sendkey down; sleep 1
         sendkey ret; sleep 3; screenshot grub-snapshot-menu
         sendkey down; sleep 1; sendkey down; sleep 1; sendkey ret
