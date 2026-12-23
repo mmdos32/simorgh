@@ -9,4 +9,5 @@ systemctl enable sddm.service
 systemctl enable bluetooth.service
 systemctl enable power-profiles-daemon.service
 systemctl enable simorgh-evidence.service
+systemctl mask plymouth-quit-wait.service || true
 systemctl set-default graphical.target

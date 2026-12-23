@@ -45,7 +45,7 @@ PYEOF
   [ -f "evidence/$1.ppm" ] && python3 scripts/ppm2png.py "evidence/$1.ppm" "evidence/$1.png" || true
 }
 # GRUB theme evidence: menu shows for 5s after firmware; grab it early.
-( sleep 14; shot grub-live ) &
+( sleep 8; shot grub-live; sleep 14; shot splash-live ) &
 echo "qemu pid $QPID, waiting up to ${TIMEOUT}s for Plasma desktop..."
 deadline=$((SECONDS + TIMEOUT)); ok=0
 while [ $SECONDS -lt $deadline ]; do

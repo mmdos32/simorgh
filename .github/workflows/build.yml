@@ -89,6 +89,7 @@ jobs:
             evidence/serial.log
             evidence/screen.png
             evidence/grub-live.png
+            evidence/splash-live.png
             out/sha256sums.txt
           retention-days: 30
   install-test:

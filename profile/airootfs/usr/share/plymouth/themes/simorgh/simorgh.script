@@ -20,7 +20,10 @@ bar.sprite.SetOpacity(0);
 
 fun boot_progress_callback(duration, progress) {
     if (progress > 0) {
-        bar.sprite.SetImage(bar.image.Scale(bar.image.GetWidth() * progress, bar.image.GetHeight()));
+        width = Math.Int(bar.image.GetWidth() * progress);
+        if (width < 1)
+            width = 1;
+        bar.sprite.SetImage(bar.image.Scale(width, bar.image.GetHeight()));
         bar.sprite.SetOpacity(1);
     }
 }
@@ -30,8 +33,11 @@ prompt.sprite = Sprite();
 prompt.sprite.SetOpacity(0);
 fun display_password_callback(prompt_text, bullets) {
     text = prompt_text;
-    for (i = 0; i < bullets; i++)
-        text += "*";
+    i = 0;
+    while (i < bullets) {
+        text = text + "*";
+        i++;
+    }
     prompt.image = Image.Text(text, 1, 0.95, 0.91);
     prompt.sprite.SetImage(prompt.image);
     prompt.sprite.SetX(Window.GetWidth() / 2 - prompt.image.GetWidth() / 2);

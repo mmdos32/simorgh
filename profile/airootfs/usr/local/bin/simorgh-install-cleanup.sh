@@ -111,6 +111,21 @@ fi
 pacman-key --init
 pacman-key --populate archlinux
 
+# GRUB theme (Phase 5): shipped under /usr/share because airootfs /boot
+# does not survive unpackfs; copy onto the /boot partition before the
+# bootloader module runs grub-mkconfig (00_header only emits the theme
+# if the file exists). GRUB_THEME is set by grubcfg.conf.
+if [ -d /usr/share/simorgh/grub-theme ]; then
+  mkdir -p /boot/grub/themes/simorgh
+  cp -a /usr/share/simorgh/grub-theme/. /boot/grub/themes/simorgh/
+fi
+
+# Plymouth + SDDM deadlock: plymouth-quit-wait blocks multi-user.target
+# waiting for a quit that only happens after it (SDDM does not conflict
+# it like GDM does). Masking it lets graphical.target proceed; the splash
+# still shows and plymouth-quit terminates it. Seen in CI boot-test.
+systemctl mask plymouth-quit-wait.service || true
+
 # Services (already enabled in the live image; make it explicit + default)
 systemctl enable NetworkManager.service sddm.service bluetooth.service \
   power-profiles-daemon.service
