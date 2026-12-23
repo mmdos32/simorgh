@@ -9,5 +9,9 @@ systemctl enable sddm.service
 systemctl enable bluetooth.service
 systemctl enable power-profiles-daemon.service
 systemctl enable simorgh-evidence.service
-systemctl mask plymouth-quit-wait.service || true
+# Live ISO only: Plymouth hangs the live GRUB boot (quit never finishes,
+# graphical.target never reached; CI 51304365726/51309623049/51319299348).
+# Mask it in the live image; simorgh-install-cleanup unmasks it for the
+# installed system, where the splash works (install-test success).
+systemctl mask plymouth-quit-wait.service plymouth-start.service plymouth-quit.service || true
 systemctl set-default graphical.target

@@ -125,6 +125,9 @@ fi
 # it like GDM does). Masking it lets graphical.target proceed; the splash
 # still shows and plymouth-quit terminates it. Seen in CI boot-test.
 systemctl mask plymouth-quit-wait.service || true
+# Plymouth was masked in the live image (live-boot hang); the installed
+# system gets the splash, so unmask start/quit here.
+systemctl unmask plymouth-start.service plymouth-quit.service || true
 
 # Services (already enabled in the live image; make it explicit + default)
 systemctl enable NetworkManager.service sddm.service bluetooth.service \
