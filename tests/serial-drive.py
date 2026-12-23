@@ -137,6 +137,10 @@ class Serial:
         m = re.search(marker + r":(\d+)", chunk)
         rc = int(m.group(1)) if m else -1
         body = chunk[:m.start()] if m else chunk
+        # Strip ANSI escapes: grep colourises matches on the tty,
+        # which would split the very strings we assert on.
+        body = re.sub(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)", "", body)
+        body = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", body)
         if expect is not None and not re.search(expect, body, re.M):
             raise RuntimeError(f"expected {expect!r} from {cmd!r} "
                                f"(rc={rc}), got:\n{body}")
