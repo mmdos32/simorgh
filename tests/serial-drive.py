@@ -224,9 +224,12 @@ def stage_a(s):
             continue
         kind, name = m.group(1), m.group(2)
         if kind == "submenu":
-            snap_sub = name if "ci pre-break" in name else None
-            if snap_sub:
-                found_sub = snap_sub
+            # Outer snapshot submenu title is space-padded; inside it
+            # grub-btrfs repeats an unpadded header submenu. Only the
+            # first (outer) title works in a grub-reboot path.
+            if snap_sub is None and "ci pre-break" in name:
+                snap_sub = name
+                found_sub = name
         elif snap_sub and title is None and \
                 "vmlinuz-linux & initramfs-linux.img" in name:
             title = name
