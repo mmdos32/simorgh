@@ -1,39 +1,36 @@
 # Simorgh (سیمرغ) — Phase 0 Plan
 
-Status: Phase 4 DONE 2026-12-23 (Tehran). Snapper + snap-pac +
-grub-btrfs (official extra) in the installed system. Installer creates
-the Snapper root config around the existing @snapshots subvolume,
-retention timeline hourly 5 / daily 7 / weekly 3 / monthly 2 /
-yearly 0, number limit 10 (important 5), timeline + cleanup timers and
-grub-btrfsd enabled, "initial install" snapshot taken, GRUB
-"Simorgh snapshots" submenu generated. snap-pac hooks snapshot every
-pacman transaction pre/post. Rollback is `sudo simorgh-rollback <n>`
-(renames current @ aside, writable snapshot of the chosen snapshot
-becomes @; /home untouched) because GRUB/fstab pin subvol=@ so
-`snapper rollback` alone would not take effect. Snapshot boot entries
-use the current kernel/initramfs from the separate ext4 /boot with the
-snapshot as read-only root + tmpfs overlay: kernels/modules are NOT
-rolled back (linux-lts entry is the fallback). CI rollback test:
-install, marker + snapshot, real pacman transaction (snap-pac pre/post
-verified, grub-btrfsd menu update verified), break marker, boot the
-snapshot from the GRUB menu, roll back, reboot to reverted marker with
-/home intact and SDDM up, roll back again from a normal boot, reboot
-to SDDM/Plasma login as the created user.
-CI run: https://github.com/mmdos32/simorgh/actions/runs/51285526834
+Status: Phase 5 DONE 2026-12-23 (Tehran). Identity picked by owner from
+mockups: direction 3 "Alborz Dawn" (deep plum #1A1025, amber #F59E0B
+dominant, cream text #FFF3E8, coral removed) + logo 2 "three-feather
+wing". Landed: logo SVG/PNG (pixmaps + hicolor 16-256 + scalable),
+os-release LOGO=simorgh-logo and amber ANSI_COLOR, Alborz Dawn default
+wallpaper (live + installed, Qaf Teal alternate kept), SimorghDawn
+Plasma color scheme + org.simorgh.dawn look-and-feel (Kickoff icon,
+panel, splash), SDDM Breeze over Alborz Dawn background, GRUB theme
+(plum/amber, logo, icons; live + installed, snapshots submenu intact),
+Plymouth two-step theme on the installed system, Calamares branding
+(logo, plum sidebar, welcome/slideshow). Plymouth is masked in the
+live image only (live GRUB boot hung with it; unmasked by installer
+cleanup, installed splash verified in install-test) and the live GRUB
+entries use gfxpayload=text without quiet (gfxpayload=keep + quiet
+hung/suppressed the live desktop evidence). CI run:
+https://github.com/mmdos32/simorgh/actions/runs/51331802497
 (build + boot-test + install/rollback test all success, snapshot
 2026/12/20). ISO simorgh-2026.12.23-x86_64.iso, artifact
-2,336,989,576 bytes (~2.18 GiB incl. checksum file), sha256
-75524e4d664a1211448c01844ae141d761fb8ef8d90c0bf7a1d4f333219b5448.
-Evidence: GRUB snapshot menu, rolled-back login/desktop screenshots,
-serial logs and rollback transcripts in the run's install-evidence
-artifact.
+2,343,403,912 bytes (~2.18 GiB incl. checksum file), sha256
+83854f761619e504fe1b2f15995948f92081070085fbaf4ac62aaf51d2609338.
+Evidence: GRUB live menu, live desktop, Calamares, SDDM login, GRUB
+snapshot menu, rolled-back desktop screenshots + serial logs in the
+run's boot/install-evidence artifacts.
 Manually unverified: manual/alongside/replace partitioning, LUKS,
 swap choices, non-default locale/keyboard in the installer, snapshot
-setup on manual layouts (skips cleanly by design, untested), real
-hardware. Phase 5 (branding) needs owner gate approval.
-Phase 3 (installer, run 51198497988) done 2026-12-23; Phase 2 (KDE
-desktop, run 50955773157) and Phase 1 (base ISO, run 50930578067)
-done 2026-12-22.
+setup on manual layouts, Plymouth splash visual on real hardware
+(live ISO has no splash by design), real hardware. Phase 6 (Kirigami
+Welcome) needs owner gate approval.
+Phase 4 (Snapper/rollback, run 51285526834) and Phase 3 (installer,
+run 51198497988) done 2026-12-23; Phase 2 (KDE desktop, run
+50955773157) and Phase 1 (base ISO, run 50930578067) done 2026-12-22.
 Date: 2026-12-22. Agent: غلام (Muse). Owner host: NixOS.
 
 ## 1. Architecture

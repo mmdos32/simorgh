@@ -5,7 +5,7 @@ KDE Plasma, Calamares installer, Btrfs snapshots, first-class Persian support.
 Not an independent distribution: official Arch repos, full pacman compatibility,
 no telemetry. See [PLAN.md](PLAN.md) and [AGENTS.md](AGENTS.md).
 
-Status: Phase 4 done — KDE Plasma 6.8 Wayland live desktop with SDDM autologin,
+Status: Phase 5 done — KDE Plasma 6.8 Wayland live desktop with SDDM autologin,
 paru, minimal apps (dolphin/konsole/kate/firefox/ark), Persian fonts/keyboard,
 a working Calamares installer ("Install Simorgh" on the live desktop), and
 Btrfs snapshots: Snapper (timeline + cleanup timers, modest retention),
@@ -20,7 +20,12 @@ Automated CI test installs onto a virtual disk (Btrfs @/@home/@var_log/
 breaks a marker, boots the snapshot from the GRUB menu, rolls back, and
 verifies the reverted system reaches SDDM/Plasma (run 51285526834,
 screenshots + serial logs in the install-evidence artifact). Branding
-(Phase 5) comes next, after owner approval.
+(Phase 5, "Alborz Dawn": deep plum + amber, three-feather wing logo)
+covers the GRUB theme, Plymouth splash on the installed system, SDDM
+background, Plasma color scheme/wallpaper/panel, and Calamares
+branding; the live ISO boots without a splash by design. CI run
+51331802497 all green. Welcome app (Phase 6) comes next, after owner
+approval.
 
 ## Build
 
