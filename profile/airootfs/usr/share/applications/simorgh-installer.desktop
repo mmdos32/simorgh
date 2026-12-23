@@ -3,6 +3,6 @@ Type=Application
 Name=Install Simorgh
 Comment=Install Simorgh to this computer
 Exec=simorgh-installer
-Icon=system-software-install
+Icon=simorgh-logo
 Terminal=false
 Categories=System;

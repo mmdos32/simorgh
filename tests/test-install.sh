@@ -83,12 +83,15 @@ qemu-system-x86_64 \
   -display none -serial file:"$EV/serial-install.log" \
   -monitor unix:"$EV/monitor.sock",server,nowait &
 QPID=$!
-deadline=$((SECONDS + TIMEOUT)); ok=0; shot_exec=0
+deadline=$((SECONDS + TIMEOUT)); ok=0; shot_exec=0; shot_cal=0
 while [ $SECONDS -lt $deadline ]; do
   if grep -aq 'SIMORGH_INSTALL_DONE' "$EV/serial-install.log" 2>/dev/null; then ok=1; break; fi
   if grep -aq 'SIMORGH_INSTALL_FAIL' "$EV/serial-install.log" 2>/dev/null; then break; fi
   if grep -aq 'SIMORGH_INSTALLTEST_RC' "$EV/serial-install.log" 2>/dev/null; then
     echo "guest install-test driver died"; break
+  fi
+  if [ $shot_cal -eq 0 ] && [ $SECONDS -gt 100 ]; then
+    screenshot calamares; shot_cal=1
   fi
   if [ $shot_exec -eq 0 ] && [ $SECONDS -gt 240 ]; then
     screenshot install-progress; shot_exec=1

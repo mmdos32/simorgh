@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Apply Simorgh Dawn branding once per user (first login, live + installed):
+# wallpaper, color scheme, desktop theme. Marker-guarded so later user
+# changes are never overridden; marker is only written after the wallpaper
+# actually applied (plasmashell must be up for the DBus call).
+set -u
+marker="$HOME/.config/simorgh-branding-applied"
+[ -e "$marker" ] && exit 0
+plasma-apply-colorscheme SimorghDawn >/dev/null 2>&1 || true
+plasma-apply-desktoptheme breeze-dark >/dev/null 2>&1 || true
+for _ in $(seq 1 30); do
+  if pgrep -x plasmashell >/dev/null 2>&1 && \
+     plasma-apply-wallpaperimage /usr/share/wallpapers/SimorghAlborzDawn/contents/images/1920x1080.jpg >/dev/null 2>&1; then
+    mkdir -p "$HOME/.config"
+    touch "$marker"
+    exit 0
+  fi
+  sleep 2
+done
+exit 0

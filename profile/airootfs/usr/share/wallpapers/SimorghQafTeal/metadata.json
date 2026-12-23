@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Simorgh" }],
+        "Id": "SimorghQafTeal",
+        "License": "MIT",
+        "Name": "Qaf Teal"
+    },
+    "KPackageStructure": "Plasma/Wallpaper"
+}

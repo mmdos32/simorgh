@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Simorgh" }],
+        "Category": "Plasma Look And Feel",
+        "Description": "Alborz Dawn: deep plum and amber, three-feather wing",
+        "Id": "org.simorgh.dawn",
+        "License": "MIT",
+        "Name": "Simorgh Dawn",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "X-Plasma-API": "5.0"
+}

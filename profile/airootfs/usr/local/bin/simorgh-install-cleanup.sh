@@ -48,7 +48,7 @@ cat > /etc/mkinitcpio.conf <<'EOF'
 MODULES=()
 BINARIES=()
 FILES=()
-HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck grub-btrfs-overlayfs)
+HOOKS=(base udev autodetect microcode modconf kms plymouth keyboard keymap consolefont block filesystems fsck grub-btrfs-overlayfs)
 COMPRESSION="zstd"
 EOF
 for k in linux linux-lts; do

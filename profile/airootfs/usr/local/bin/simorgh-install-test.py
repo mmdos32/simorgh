@@ -377,6 +377,24 @@ def verify():
     check("snapper setup removed", not os.path.exists(
         root + "/usr/local/bin/simorgh-snapper-setup.sh"))
     check("overlayfs hook", "grub-btrfs-overlayfs" in read("/etc/mkinitcpio.conf"))
+    # Phase 5 branding (Alborz Dawn + three-feather wing)
+    check("os-release simorgh logo", "LOGO=simorgh-logo" in read("/etc/os-release"))
+    check("wallpaper installed", os.path.exists(
+        root + "/usr/share/wallpapers/SimorghAlborzDawn/contents/images/1920x1080.jpg"))
+    check("logo svg installed", os.path.exists(root + "/usr/share/pixmaps/simorgh-logo.svg"))
+    check("color scheme installed", "SimorghDawn" in read(
+        "/usr/share/color-schemes/SimorghDawn.colors"))
+    check("plymouth theme installed", os.path.exists(
+        root + "/usr/share/plymouth/themes/simorgh/simorgh.plymouth")
+        and "Theme=simorgh" in read("/etc/plymouth/plymouthd.conf"))
+    check("plymouth hook", "plymouth" in read("/etc/mkinitcpio.conf"))
+    check("grub theme on boot partition", os.path.exists(
+        "/mnt/verify-boot/grub/themes/simorgh/theme.txt")
+        and os.path.exists("/mnt/verify-boot/grub/themes/simorgh/background.png"))
+    check("grub theme in cfg", "themes/simorgh/theme.txt" in grub)
+    check("splash in grub cfg", "splash" in grub)
+    check("sddm breeze theme", "Current=breeze" in read(
+        "/etc/sddm.conf.d/20-simorgh-theme.conf"))
     try:
         gb = open("/mnt/verify-boot/grub/grub-btrfs.cfg").read()
     except OSError:

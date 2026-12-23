@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Simorgh
+Description=Alborz Dawn boot splash: three-feather wing on deep plum
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/simorgh
+ScriptFile=/usr/share/plymouth/themes/simorgh/simorgh.script

@@ -33,6 +33,19 @@ qemu-system-x86_64 \
   -monitor unix:evidence/monitor.sock,server,nowait &
 QPID=$!
 trap 'kill $QPID 2>/dev/null || true' EXIT
+shot() { # $1 = basename (evidence/)
+  python3 - "$1" <<'PYEOF' || true
+import socket, sys, time
+s = socket.socket(socket.AF_UNIX)
+s.settimeout(10); s.connect("evidence/monitor.sock")
+s.recv(4096)
+s.sendall(f"screendump evidence/{sys.argv[1]}.ppm\n".encode())
+time.sleep(2)
+PYEOF
+  [ -f "evidence/$1.ppm" ] && python3 scripts/ppm2png.py "evidence/$1.ppm" "evidence/$1.png" || true
+}
+# GRUB theme evidence: menu shows for 5s after firmware; grab it early.
+( sleep 14; shot grub-live ) &
 echo "qemu pid $QPID, waiting up to ${TIMEOUT}s for Plasma desktop..."
 deadline=$((SECONDS + TIMEOUT)); ok=0
 while [ $SECONDS -lt $deadline ]; do

@@ -1,0 +1,9 @@
+[General]
+ColorScheme=SimorghDawn
+AccentColor=245,158,11
+
+[Icons]
+Theme=breeze-dark
+
+[KDE]
+LookAndFeelPackage=org.simorgh.dawn

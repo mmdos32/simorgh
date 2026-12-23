@@ -88,6 +88,7 @@ jobs:
           path: |
             evidence/serial.log
             evidence/screen.png
+            evidence/grub-live.png
             out/sha256sums.txt
           retention-days: 30
   install-test:
@@ -123,6 +124,7 @@ jobs:
             evidence-install/serial-rollback-*.log
             evidence-install/rollback-transcript-*.log
             evidence-install/install-progress.png
+            evidence-install/calamares.png
             evidence-install/install-final.png
             evidence-install/installed-login.png
             evidence-install/grub-menu.png
