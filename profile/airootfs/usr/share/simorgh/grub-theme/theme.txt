@@ -10,16 +10,16 @@ terminal-height: "100%"
 terminal-border: "0"
 
 + image {
-    left = 50%-64
-    top = 8%
-    width = 128
-    height = 128
+    left = 50%-80
+    top = 6%
+    width = 160
+    height = 160
     file = "logo.png"
 }
 
 + label {
     left = 0
-    top = 8%+140
+    top = 6%+172
     width = 100%
     align = "center"
     text = "Simorgh"
@@ -27,16 +27,16 @@ terminal-border: "0"
 }
 
 + boot_menu {
-    left = 28%
-    top = 38%
-    width = 44%
+    left = 30%
+    top = 42%
+    width = 40%
     height = 42%
     item_color = "#fff3e8"
     selected_item_color = "#1a1025"
     selected_item_pixmap_style = "select_*.png"
-    item_height = 40
-    item_padding = 14
-    item_spacing = 8
+    item_height = 30
+    item_padding = 6
+    item_spacing = 10
     icon_width = 32
     icon_height = 32
     item_icon_space = 10

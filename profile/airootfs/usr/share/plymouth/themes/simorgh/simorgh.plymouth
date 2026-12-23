@@ -1,8 +1,23 @@
 [Plymouth Theme]
 Name=Simorgh
 Description=Alborz Dawn boot splash: three-feather wing on deep plum
-ModuleName=script
+ModuleName=two-step
 
-[script]
+[two-step]
+Font=Sans 12
+TitleFont=Sans 30
 ImageDir=/usr/share/plymouth/themes/simorgh
-ScriptFile=/usr/share/plymouth/themes/simorgh/simorgh.script
+HorizontalAlignment=.5
+VerticalAlignment=.5
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.5
+BackgroundStartColor=0x1a1025
+BackgroundEndColor=0x1a1025
+ProgressBarBackgroundColor=0x3a2c48
+ProgressBarForegroundColor=0xf59e0b
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.382
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.382
+AnimationHorizontalAlignment=.5
+AnimationVerticalAlignment=.382
