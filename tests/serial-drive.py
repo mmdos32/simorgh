@@ -92,47 +92,54 @@ class Serial:
         end = time.time() + 600
         while time.time() < end:
             try:
-                self.wait([r"login:", r"Password:", r"RBREADY\$"], timeout=20)
+                self.wait([r"login:", r"Password:"], timeout=20)
                 break
             except RuntimeError:
                 self.send("")
         else:
             raise RuntimeError("no serial login prompt")
-        if "RBREADY$" in self.buf[-2000:]:
-            return
         if "Password:" not in self.buf[-2000:]:
             self.send("tester")
             self.wait([r"Password:"], timeout=60)
         self.send(PASSWORD)
-        self.wait([r"\$\s*$", r"login incorrect"], timeout=60)
+        self.wait([r"\[tester@[^]]+\]\$", r"login incorrect"], timeout=60)
         if "login incorrect" in self.buf[-2000:]:
             raise RuntimeError("serial login failed")
-        self.run("export PS1='RBREADY$ '", check=False)
         self.run("sudo -v", password=True)
 
     def run(self, cmd, expect=None, timeout=300, check=True, password=False):
+        # Unique end marker per command: the shell prompt itself is
+        # useless as a marker (it appears in the command echo, and
+        # sudo prompts interleave). The marker line also carries rc.
+        self.counter = getattr(self, "counter", 0) + 1
+        marker = f"RBDONE{self.counter}END"
         log(f"run: {cmd}")
         start = len(self.buf)
-        self.send(cmd)
-        if password:
-            # sudo may or may not prompt depending on timestamp cache
-            end = time.time() + 30
-            while time.time() < end:
-                chunk = self.buf[start:]
-                if re.search(r"[Pp]assword.*:", chunk):
-                    self.send(PASSWORD)
-                    break
-                if "RBREADY$" in chunk:
-                    break
-                self.read_more(2)
-        _, chunk = self.wait([r"RBREADY\$"], timeout=timeout)
-        # Strip the echoed command and trailing prompt.
-        lines = chunk.splitlines()
-        body = "\n".join(lines[1:-1]) if len(lines) > 2 else chunk
-        if expect is not None and not re.search(expect, body):
-            raise RuntimeError(f"expected {expect!r} from {cmd!r}, got:\n{body}")
+        self.send(f"{cmd}; echo {marker}:$?")
+        sent_pw = False
+        end = time.time() + timeout
+        while time.time() < end:
+            chunk = self.buf[start:]
+            if re.search(marker + r":\d", chunk):
+                break
+            if password and not sent_pw and \
+                    re.search(r"\[sudo\] password", chunk):
+                self.send(PASSWORD)
+                sent_pw = True
+            if not self.read_more(5):
+                time.sleep(0.5)
+        else:
+            raise RuntimeError(f"timeout running {cmd!r}; tail: "
+                               f"{self.buf[-2000:]!r}")
+        chunk = self.buf[start:]
+        m = re.search(marker + r":(\d+)", chunk)
+        rc = int(m.group(1)) if m else -1
+        body = chunk[:m.start()] if m else chunk
+        if expect is not None and not re.search(expect, body, re.M):
+            raise RuntimeError(f"expected {expect!r} from {cmd!r} "
+                               f"(rc={rc}), got:\n{body}")
         if check:
-            log(f"ok: {cmd}")
+            log(f"ok (rc={rc}): {cmd}")
         return body
 
 
