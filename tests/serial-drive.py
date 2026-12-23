@@ -236,7 +236,7 @@ def stage_b(s):
     s.run("cat /etc/simorgh-rollback-marker", expect=r"^good$")
     # snapper list cannot work here: / is a tmpfs overlay, not a btrfs
     # subvolume. The snapshots themselves are visible via /.snapshots.
-    s.run("ls /.snapshots", expect=rf"^{num}$")
+    s.run("ls -1 /.snapshots", expect=rf"^{num}$")
     s.run(f"sudo simorgh-rollback {num} --yes",
           expect=r"rolled back to snapshot", password=True, timeout=300)
     log("rollback done from snapshot boot, rebooting")
