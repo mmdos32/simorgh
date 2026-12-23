@@ -35,6 +35,11 @@ class Backend : public QObject {
 public:
     explicit Backend(QObject *parent = nullptr) : QObject(parent)
     {
+        connect(&m_snapper, &QProcess::finished, this,
+                [this](int, QProcess::ExitStatus) { parseSnapshots(); });
+        // Async: snapper over D-Bus can take a while to activate;
+        // the window must appear first (CI screenshot caught an
+        // empty desktop while this blocked the constructor).
         refreshSnapshots();
     }
 
@@ -72,12 +77,15 @@ public:
     }
     QStringList installedPackages() const
     {
+        if (!m_installed.isEmpty())
+            return m_installed;
         QProcess p;
         p.start(QStringLiteral("pacman"), {QStringLiteral("-Qq")});
         if (!p.waitForFinished(10000))
             return {};
-        return QString::fromUtf8(p.readAllStandardOutput())
-            .split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        m_installed = QString::fromUtf8(p.readAllStandardOutput())
+                          .split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        return m_installed;
     }
     QVariantList snapshots() const { return m_snapshots; }
 
@@ -103,30 +111,37 @@ public:
 
     Q_INVOKABLE void refreshSnapshots()
     {
+        if (m_snapper.state() != QProcess::NotRunning)
+            return;
+        m_snapper.start(QStringLiteral("snapper"),
+                        {QStringLiteral("-c"), QStringLiteral("root"),
+                         QStringLiteral("list")});
+    }
+
+private:
+    void parseSnapshots()
+    {
         m_snapshots.clear();
-        QProcess p;
-        p.start(QStringLiteral("snapper"),
-                {QStringLiteral("-c"), QStringLiteral("root"),
-                 QStringLiteral("list")});
-        if (p.waitForFinished(15000)) {
-            const QString out = QString::fromUtf8(p.readAllStandardOutput());
-            for (const QString &line : out.split(QLatin1Char('\n'))) {
-                const QStringList cols = line.split(QLatin1Char('|'));
-                if (cols.size() < 7)
-                    continue;
-                bool ok = false;
-                const int num = cols.at(0).trimmed().toInt(&ok);
-                if (!ok || num == 0)
-                    continue;
-                QVariantMap row;
-                row[QStringLiteral("number")] = num;
-                row[QStringLiteral("date")] = cols.at(3).trimmed();
-                row[QStringLiteral("description")] = cols.at(6).trimmed();
-                m_snapshots.append(row);
-            }
+        const QString out =
+            QString::fromUtf8(m_snapper.readAllStandardOutput());
+        for (const QString &line : out.split(QLatin1Char('\n'))) {
+            const QStringList cols = line.split(QLatin1Char('|'));
+            if (cols.size() < 7)
+                continue;
+            bool ok = false;
+            const int num = cols.at(0).trimmed().toInt(&ok);
+            if (!ok || num == 0)
+                continue;
+            QVariantMap row;
+            row[QStringLiteral("number")] = num;
+            row[QStringLiteral("date")] = cols.at(3).trimmed();
+            row[QStringLiteral("description")] = cols.at(6).trimmed();
+            m_snapshots.append(row);
         }
         emit snapshotsChanged();
     }
+
+public:
 
     // Privileged actions: visible Konsole + sudo, after the QML
     // confirmation dialog. The command is shown in the dialog first.
@@ -176,6 +191,8 @@ signals:
 
 private:
     QVariantList m_snapshots;
+    QProcess m_snapper;
+    mutable QStringList m_installed;
 };
 
 static bool isLiveSession()
