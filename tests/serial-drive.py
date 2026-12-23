@@ -257,7 +257,7 @@ def stage_a(s):
         raise RuntimeError(f"snapshots submenu not in grub.cfg:\n{top}")
     path = f"{snap_idx}>{ci_idx}>{entry_idx}"
     log(f"grub-reboot into snapshot entry {path}")
-    s.run(f"sudo grub-reboot {path}", password=True)
+    s.run(f"sudo grub-reboot '{path}'", password=True)
     s.run("sudo grub-editenv list", expect=r"next_entry")
     log("rebooting into snapshot")
     s.send("sudo reboot")
