@@ -285,6 +285,10 @@ def stage_d(s):
     end = time.time() + 300
     while not os.path.exists(done) and time.time() < end:
         time.sleep(2)
+    # The harness has logged in graphically and screenshotted the
+    # desktop; Welcome must actually be running from autostart.
+    s.run("pgrep -a -x simorgh-welcome && echo welcome-running",
+          expect=r"welcome-running")
     log("powering off")
     s.send("sudo poweroff")
 

@@ -11,6 +11,7 @@ import org.kde.kirigami as Kirigami
 Kirigami.ApplicationWindow {
     id: root
     title: tr("welcomeTitle")
+    visible: true // ApplicationWindow defaults to invisible
     width: 980
     height: 760
     minimumWidth: 720
