@@ -19,7 +19,9 @@ TIMEOUT="${2:-2700}"
 EV=evidence-install
 mkdir -p "$EV"
 rm -f "$EV"/serial-install.log "$EV"/serial-installed.log "$EV"/*.ppm "$EV"/*.png \
-      "$EV"/monitor.sock "$EV"/disk.raw "$EV"/vmlinuz "$EV"/initrd.img
+      "$EV"/monitor.sock "$EV"/disk.raw "$EV"/vmlinuz "$EV"/initrd.img \
+      "$EV"/serial-rollback-*.log "$EV"/rollback-transcript-*.log \
+      "$EV"/snapshot-num.txt "$EV"/stage-d-ready "$EV"/stage-d-done
 
 OVMF_CODE=""
 for p in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/edk2-ovmf/x64/OVMF_CODE.fd \
@@ -109,45 +111,88 @@ if [ $ok -ne 1 ]; then
 fi
 echo "INSTALL TEST PHASE 1 PASSED"
 
-echo "=== phase 2: boot installed disk (ISO detached)"
-rm -f "$EV/monitor.sock"
-qemu-system-x86_64 \
-  -machine q35 "${ACCEL[@]}" -m 6144 -smp 4 \
-  "${GPU[@]}" \
-  -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-  -drive if=pflash,format=raw,file="$EV/OVMF_VARS.fd" \
-  -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
-  -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
-  -usb -device usb-kbd \
-  -display none -serial file:"$EV/serial-installed.log" \
-  -monitor unix:"$EV/monitor.sock",server,nowait &
-QPID=$!
-trap 'kill $QPID 2>/dev/null || true' EXIT
-deadline=$((SECONDS + 600)); ok=0; sent_ret=0; phase2_start=$SECONDS
-while [ $SECONDS -lt $deadline ]; do
-  # quiet boot: systemd unit messages do not reach serial, but the
-  # serial getty login prompt does once the system is fully up (SDDM
-  # itself is verified by the installed-login screenshot).
-  if grep -aqiE 'login:|Started Simple Desktop Display Manager|Reached target Graphical' \
-       "$EV/serial-installed.log" 2>/dev/null; then ok=1; break; fi
-  if [ $((SECONDS - phase2_start)) -gt 60 ] && [ $(( (SECONDS - phase2_start) % 30 )) -lt 5 ]; then
-    echo "pressing enter at GRUB menu (t=$((SECONDS - phase2_start))s)"
-    [ $sent_ret -eq 0 ] && screenshot installed-grub
-    sendkey ret; sleep 2; sendkey kp_enter; sent_ret=1
+# Phases 2-5 (Phase 4 rollback test): boot the installed disk alone
+# (ISO detached) four times, driving it over the serial console with
+# tests/serial-drive.py -- the same path a user takes:
+#   A normal boot: snapshot stack checks, markers, snapper snapshot,
+#     snap-pac via a real local pacman transaction, break marker,
+#     grub-reboot into the snapshot entry.
+#   B snapshot boot (GRUB entry): marker reverted in snapshot;
+#     simorgh-rollback, reboot.
+#   C rolled-back boot: marker reverted, home intact; break and roll
+#     back again from a normal boot, reboot.
+#   D rolled back again: SDDM active, desktop screenshot, power off.
+boot_installed() { # $1 stage letter, $2 screenshot basename or ""
+  local stage="$1" shot="${2:-}"
+  rm -f "$EV/monitor.sock" "$EV/serial.sock"
+  qemu-system-x86_64 \
+    -machine q35 "${ACCEL[@]}" -m 6144 -smp 4 \
+    "${GPU[@]}" \
+    -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+    -drive if=pflash,format=raw,file="$EV/OVMF_VARS.fd" \
+    -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
+    -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
+    -usb -device usb-kbd \
+    -display none -no-reboot \
+    -chardev socket,id=ser0,path="$EV/serial.sock",server=on,wait=off,logfile="$EV/serial-rollback-$stage.log" \
+    -serial chardev:ser0 \
+    -monitor unix:"$EV/monitor.sock",server,nowait &
+  QPID=$!
+  trap 'kill $QPID 2>/dev/null || true' EXIT
+  python3 tests/serial-drive.py "$EV/serial.sock" "$stage" \
+    "$EV/rollback-transcript-$stage.log" "$EV/snapshot-num.txt" &
+  DPID=$!
+  local deadline=$((SECONDS + 1200)) shot_done=0
+  while kill -0 $DPID 2>/dev/null; do
+    if [ $SECONDS -gt $deadline ]; then
+      echo "ROLLBACK TEST FAILED (stage $stage driver timeout)"
+      kill $DPID $QPID 2>/dev/null || true
+      tail -40 "$EV/rollback-transcript-$stage.log" || true
+      exit 1
+    fi
+    # GRUB may wait at the menu (recordfail); press enter until the
+    # serial login prompt appears.
+    if ! grep -aq 'login:' "$EV/serial-rollback-$stage.log" 2>/dev/null; then
+      if [ $shot_done -eq 0 ] && [ "$stage" = "B" ]; then
+        sleep 10; screenshot grub-menu; shot_done=1
+      fi
+      sendkey ret
+    elif [ -n "$shot" ] && [ $shot_done -eq 0 ]; then
+      sleep 20; screenshot "$shot"; shot_done=1
+    fi
+    if [ "$stage" = "D" ] && [ $shot_done -eq 0 ] && [ -f "$EV/stage-d-ready" ]; then
+      screenshot rolledback-login
+      sendkey s i m o r g h 1 ret
+      sleep 30
+      screenshot rolledback-desktop
+      touch "$EV/stage-d-done"
+      shot_done=1
+    fi
+    kill -0 $QPID 2>/dev/null || break
+    sleep 10
+  done
+  wait $DPID; local drc=$?
+  if [ $drc -ne 0 ]; then
+    echo "ROLLBACK TEST FAILED (stage $stage rc=$drc)"
+    tail -60 "$EV/rollback-transcript-$stage.log" || true
+    kill $QPID 2>/dev/null || true
+    exit 1
   fi
-  kill -0 $QPID 2>/dev/null || break
-  sleep 5
-done
-sleep 20
-screenshot installed-login
-grep -aiE 'sddm|graphical|login:' "$EV/serial-installed.log" | tail -20 || true
-if [ $ok -ne 1 ]; then
-  echo "INSTALL TEST FAILED (phase 2: installed system did not reach SDDM)"
-  tail -60 "$EV/serial-installed.log" || true
-  exit 1
-fi
-# Bonus: log in as the created user (password set by the install test).
-sendkey s i m o r g h 1 ret
-sleep 30
-screenshot installed-desktop
-echo "INSTALL TEST PASSED (installed system boots to SDDM)"
+  echo "ROLLBACK STAGE $stage PASSED"
+  # Guest reboots (stages A-C) or powers off (D); -no-reboot makes
+  # QEMU exit either way, preserving grubenv next_entry for stage B.
+  for _ in $(seq 1 36); do kill -0 $QPID 2>/dev/null || break; sleep 5; done
+  kill $QPID 2>/dev/null || true
+  wait $QPID 2>/dev/null || true
+  trap - EXIT
+}
+
+echo "=== phase 2: installed boot, snapshot stack + break (stage A)"
+boot_installed A installed-login
+echo "=== phase 3: snapshot boot + rollback (stage B)"
+boot_installed B snapshot-login
+echo "=== phase 4: rolled-back boot + rollback from normal boot (stage C)"
+boot_installed C ""
+echo "=== phase 5: rolled back again (stage D)"
+boot_installed D ""
+echo "INSTALL + ROLLBACK TEST PASSED"

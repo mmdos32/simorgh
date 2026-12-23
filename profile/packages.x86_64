@@ -1,6 +1,7 @@
-# Simorgh Phase 3: KDE Plasma live desktop, minimal apps, Calamares installer.
+# Simorgh Phase 4: KDE Plasma live desktop, minimal apps, Calamares
+# installer, Snapper snapshot stack.
 # NOT included on purpose: gwenview, spectacle, discover (Welcome-optional
-# later), proprietary NVIDIA (post-install via Welcome), Snapper (Phase 4).
+# later), proprietary NVIDIA (post-install via Welcome).
 # Calamares + ckbcomp + paru + vazirmatn-fonts are built from AUR in CI
 # into the local build repo (scripts/build-aur.sh). The installer block
 # below is the explicit dependency checklist — see installer/DEPENDENCIES.md.
@@ -51,6 +52,11 @@ base-devel
 bluez
 bluez-utils
 paru
+# --- Snapper snapshot stack (Phase 4, all official extra) ---
+snapper
+snap-pac
+grub-btrfs
+inotify-tools
 # --- Calamares installer + full runtime dependency checklist ---
 calamares
 ckbcomp

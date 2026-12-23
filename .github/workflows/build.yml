@@ -111,7 +111,7 @@ jobs:
           grep -q '^DisableDownloadTimeout' /etc/pacman.conf || sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
           for i in 1 2 3; do pacman -Sy --noconfirm archlinux-keyring && break || sleep 15; done
           pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga edk2-ovmf python libarchive util-linux
-      - name: Calamares install test (virtual disk, then installed boot)
+      - name: Calamares install + Snapper rollback test (virtual disk)
         run: ./tests/test-install.sh out/*.iso 2700
       - name: Upload install evidence
         if: always()
@@ -120,10 +120,14 @@ jobs:
           name: install-evidence
           path: |
             evidence-install/serial-install.log
-            evidence-install/serial-installed.log
+            evidence-install/serial-rollback-*.log
+            evidence-install/rollback-transcript-*.log
             evidence-install/install-progress.png
             evidence-install/install-final.png
             evidence-install/installed-login.png
-            evidence-install/installed-desktop.png
+            evidence-install/grub-menu.png
+            evidence-install/snapshot-login.png
+            evidence-install/rolledback-login.png
+            evidence-install/rolledback-desktop.png
             out/sha256sums.txt
           retention-days: 30

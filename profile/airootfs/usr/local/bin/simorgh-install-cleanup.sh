@@ -13,6 +13,12 @@ echo "simorgh-install-cleanup: stripping live-only bits"
 rm -f /etc/sddm.conf.d/autologin.conf
 rm -f /etc/sudoers.d/simorgh
 
+# Snapshot stack note: simorgh-rollback is a product tool and stays;
+# simorgh-snapper-setup.sh runs later (shellprocess@snapper, after the
+# packages module) and deletes itself. The grub-btrfs-overlayfs
+# mkinitcpio hook below makes read-only snapshot boots writable via a
+# tmpfs overlay.
+
 # Evidence + install-test tooling
 rm -f /etc/systemd/system/simorgh-evidence.service
 rm -f /etc/systemd/system/graphical.target.wants/simorgh-evidence.service
@@ -42,7 +48,7 @@ cat > /etc/mkinitcpio.conf <<'EOF'
 MODULES=()
 BINARIES=()
 FILES=()
-HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)
+HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck grub-btrfs-overlayfs)
 COMPRESSION="zstd"
 EOF
 for k in linux linux-lts; do

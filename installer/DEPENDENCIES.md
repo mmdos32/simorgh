@@ -50,3 +50,18 @@ with `scripts/verify-deps.sh` before uploading the ISO.
 
 Removed from the installed system by the packages module:
 `calamares`, `ckbcomp`, `mkinitcpio-archiso`, `ydotool`, `python-atspi`.
+
+## Snapshot stack (Phase 4, all official extra, kept on install)
+
+- `snapper` — snapshot management; root config created at install time
+  by `simorgh-snapper-setup.sh` (shellprocess@snapper, after the
+  packages module so snap-pac hooks cannot fire mid-install)
+- `snap-pac` — pacman hooks creating pre/post snapshots per transaction
+- `grub-btrfs` — GRUB snapshots submenu, `grub-btrfsd` daemon, and the
+  `grub-btrfs-overlayfs` mkinitcpio hook for writable snapshot boots
+- `inotify-tools` — grub-btrfsd watches `/.snapshots` with inotifywait
+
+Rollback is `simorgh-rollback <number>` (shipped in /usr/local/bin):
+`snapper rollback` alone cannot work here because GRUB/fstab pin
+`subvol=@`, so the helper swaps @ with a writable copy of the snapshot
+and keeps the old root as `@pre-rollback-<date>`.

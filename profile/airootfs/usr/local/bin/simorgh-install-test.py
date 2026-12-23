@@ -346,6 +346,47 @@ def verify():
     except OSError:
         pass
     check("keyboard us,ir alt+shift", "us,ir" in kxk and "alt_shift" in kxk)
+    # Phase 4 snapshot stack
+    snapcfg = read("/etc/snapper/configs/root")
+    log("snapper config:\n" + snapcfg)
+    check("snapper root config", 'SUBVOLUME="/"' in snapcfg)
+    check("snapper timeline on", 'TIMELINE_CREATE="yes"' in snapcfg)
+    check("snapper retention", 'TIMELINE_LIMIT_HOURLY="5"' in snapcfg
+          and 'NUMBER_LIMIT="10"' in snapcfg)
+    info = ""
+    try:
+        info = open("/mnt/verify/@snapshots/1/info.xml").read()
+    except OSError:
+        pass
+    log("initial snapshot info.xml: " + info.replace("\n", " ")[:300])
+    check("initial snapshot", "initial install" in info
+          and os.path.exists("/mnt/verify/@snapshots/1/snapshot/etc/os-release"))
+    for unit in ("timers.target.wants/snapper-timeline.timer",
+                 "timers.target.wants/snapper-cleanup.timer",
+                 "multi-user.target.wants/grub-btrfsd.service"):
+        check(f"enabled {unit}", os.path.lexists(
+            root + "/etc/systemd/system/" + unit))
+    hooks = []
+    try:
+        hooks = os.listdir(root + "/usr/share/libalpm/hooks")
+    except OSError:
+        pass
+    log("libalpm hooks: " + repr(sorted(hooks)))
+    check("snap-pac hooks", any("snap" in h for h in hooks))
+    check("simorgh-rollback kept", os.path.exists(root + "/usr/local/bin/simorgh-rollback"))
+    check("snapper setup removed", not os.path.exists(
+        root + "/usr/local/bin/simorgh-snapper-setup.sh"))
+    check("overlayfs hook", "grub-btrfs-overlayfs" in read("/etc/mkinitcpio.conf"))
+    try:
+        gb = open("/mnt/verify-boot/grub/grub-btrfs.cfg").read()
+    except OSError:
+        gb = ""
+    log("grub-btrfs.cfg menuentries: " + repr(
+        [l.strip() for l in gb.splitlines() if "menuentry" in l][:4]))
+    log("grub-btrfs.cfg linux lines: " + repr(
+        [l.strip() for l in gb.splitlines() if "vmlinuz" in l][:4]))
+    check("grub snapshot entry", "initial install" in gb and "vmlinuz-linux" in gb)
+    check("grub snapshots submenu", "Simorgh snapshots" in grub)
     esp = run(["mount", "-o", "ro", "/dev/vda1", "/mnt/verify-esp"]) \
         if os.makedirs("/mnt/verify-esp", exist_ok=True) is None else None
     if esp and esp.returncode == 0:

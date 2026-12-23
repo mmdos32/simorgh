@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Roll the Simorgh root subvolume (@) back to a Snapper snapshot.
+#
+# Why not `snapper rollback`? That command only changes the btrfs
+# default subvolume, but Simorgh's GRUB entries and /etc/fstab pin the
+# root explicitly (rootflags=subvol=@), so the default subvolume is
+# ignored at boot. This helper does the swap that actually takes
+# effect on the next boot: the current @ is renamed aside (kept, not
+# deleted) and a writable snapshot of the chosen Snapper snapshot
+# becomes the new @. /home, /var/log and /.snapshots are separate
+# subvolumes and are not touched.
+#
+# Typical recovery: pick the snapshot in the GRUB "Simorgh snapshots"
+# submenu, log in, run:  sudo simorgh-rollback <number>
+# then reboot. It also works from a normal boot.
+set -euo pipefail
+
+usage() {
+  echo "usage: sudo simorgh-rollback <snapshot-number> [--yes]" >&2
+  echo "list snapshots with: snapper -c root list" >&2
+  exit 2
+}
+
+NUM="${1:-}"
+YES=0
+[ "${2:-}" = "--yes" ] && YES=1
+case "$NUM" in ''|*[!0-9]*) usage ;; esac
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "simorgh-rollback: run with sudo" >&2
+  exit 1
+fi
+if [ "$(stat -f -c %T /)" != "btrfs" ]; then
+  echo "simorgh-rollback: / is not btrfs, nothing to roll back" >&2
+  exit 1
+fi
+SNAP="/.snapshots/$NUM/snapshot"
+if [ ! -d "$SNAP" ]; then
+  echo "simorgh-rollback: snapshot $NUM not found at $SNAP" >&2
+  snapper -c root list >&2 || true
+  exit 1
+fi
+
+if [ "$YES" -ne 1 ]; then
+  echo "This replaces the current system root (@) with snapshot $NUM."
+  echo "The current root is kept as a @pre-rollback-<date> subvolume."
+  echo "/home is not touched. A reboot is needed afterwards."
+  read -r -p "Continue? [y/N] " answer
+  case "$answer" in y|Y|yes|YES) ;; *) echo "aborted"; exit 1 ;; esac
+fi
+
+UUID="$(findmnt -no UUID /)"
+TOP="$(mktemp -d /run/simorgh-top.XXXXXX)"
+cleanup() {
+  umount "$TOP" 2>/dev/null || true
+  rmdir "$TOP" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+mount -o subvolid=5 "UUID=$UUID" "$TOP"
+if [ ! -d "$TOP/@snapshots/$NUM/snapshot" ] || [ ! -d "$TOP/@" ]; then
+  echo "simorgh-rollback: unexpected subvolume layout, aborting" >&2
+  exit 1
+fi
+
+STAMP="$(date +%Y%m%d-%H%M%S)"
+mv "$TOP/@" "$TOP/@pre-rollback-$STAMP"
+btrfs subvolume snapshot "$TOP/@snapshots/$NUM/snapshot" "$TOP/@"
+sync
+cleanup
+trap - EXIT
+
+echo "simorgh-rollback: root rolled back to snapshot $NUM"
+echo "simorgh-rollback: previous root kept as @pre-rollback-$STAMP"
+echo "simorgh-rollback: reboot now to boot the rolled-back system"
+echo "simorgh-rollback: delete the old root later with:"
+echo "  sudo mount -o subvolid=5 UUID=$UUID /mnt && sudo btrfs subvolume delete /mnt/@pre-rollback-$STAMP && sudo umount /mnt"
