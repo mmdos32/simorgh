@@ -31,8 +31,19 @@ images:
     productIcon: "logo.png"
     productWelcome: "welcome.jpg"
 
+# Sidebar colors: Calamares 3.4 reads the capitalised keys
+# (SidebarBackground/SidebarText/SidebarBackgroundCurrent/
+# SidebarTextCurrent). Phase 5 shipped only the old lowercase
+# spellings, which 3.4 ignores -- the sidebar fell back to a black
+# background with unreadable step labels (owner report 2026-12-23).
+# Keep both spellings, with correct semantics for each, plus
+# stylesheet.qss as a belt-and-braces override.
 style:
+    SidebarBackground: "#1a1025"
+    SidebarText: "#fff3e8"
+    SidebarBackgroundCurrent: "#f59e0b"
+    SidebarTextCurrent: "#1a1025"
     sidebarBackground: "#1a1025"
     sidebarText: "#fff3e8"
-    sidebarTextCurrent: "#1a1025"
-    sidebarTextSelect: "#f59e0b"
+    sidebarTextHighlight: "#f59e0b"
+    sidebarTextSelect: "#1a1025"

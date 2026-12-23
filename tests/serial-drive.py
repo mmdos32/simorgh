@@ -262,6 +262,18 @@ def stage_c(s):
 
 
 def stage_d(s):
+    # Phase 6 Welcome: binary, launcher, first-login autostart in the
+    # created user's home, and an offscreen launch proving the QML
+    # loads (timeout kills a healthy GUI event loop -> rc 124).
+    s.run("test -x /usr/bin/simorgh-welcome && echo welcome-bin-ok",
+          expect=r"welcome-bin-ok")
+    s.run("test -f /usr/share/applications/org.simorgh.welcome.desktop "
+          "&& test -f ~/.config/autostart/simorgh-welcome.desktop "
+          "&& echo welcome-autostart-ok", expect=r"welcome-autostart-ok")
+    s.run("timeout 8 env QT_QPA_PLATFORM=offscreen simorgh-welcome "
+          ">/tmp/welcome-offscreen.log 2>&1; echo welcome-rc=$?; "
+          "tail -5 /tmp/welcome-offscreen.log",
+          expect=r"welcome-rc=124", timeout=60)
     s.run("cat /etc/simorgh-rollback-marker", expect=r"^good$")
     s.run("cat ~/simorgh-home-marker", expect=r"home-good")
     s.run("systemctl is-active sddm.service", expect=r"active")

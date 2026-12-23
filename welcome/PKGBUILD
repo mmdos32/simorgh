@@ -1,0 +1,25 @@
+# Simorgh Welcome — built in CI from this repo's welcome/ source into
+# the local build-time repo (scripts/build-aur.sh), like the AUR
+# packages. Installed systems never see that repo; the package itself
+# is a normal pacman package and can be removed with pacman -R.
+pkgname=simorgh-welcome
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Simorgh first-run Welcome app (Kirigami)"
+arch=('x86_64')
+url="https://github.com/mmdos32/simorgh"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'kirigami' 'qqc2-desktop-style'
+         'konsole' 'snapper')
+makedepends=('cmake' 'ninja' 'qt6-base' 'qt6-declarative')
+
+build() {
+  cmake -S "$startdir" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

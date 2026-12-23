@@ -15,7 +15,8 @@ yaml-cpp libpwquality boost-libs python python-yaml python-jsonschema
 hwinfo rsync squashfs-tools grub efibootmgr os-prober cryptsetup lvm2
 parted gptfdisk btrfs-progs dosfstools e2fsprogs xfsprogs ntfs-3g
 exfatprogs f2fs-tools paru vazirmatn-fonts ydotool python-atspi
-snapper snap-pac grub-btrfs inotify-tools"
+snapper snap-pac grub-btrfs inotify-tools
+simorgh-welcome kirigami qqc2-desktop-style"
 fail=0
 for pkg in $PKGS; do
   if pacman --root "$ROOT" -Q "$pkg" >/dev/null 2>&1; then
@@ -31,6 +32,10 @@ for bin in usr/bin/calamares usr/bin/rsync usr/bin/unsquashfs \
            usr/local/bin/simorgh-snapper-setup.sh \
            usr/local/bin/simorgh-rollback \
            usr/bin/snapper \
+           usr/bin/simorgh-welcome \
+           usr/share/applications/org.simorgh.welcome.desktop \
+           etc/skel/.config/autostart/simorgh-welcome.desktop \
+           etc/calamares/branding/simorgh/stylesheet.qss \
            etc/calamares/modules/shellprocess-snapper.conf \
            etc/calamares/settings.conf \
            etc/calamares/modules/partition.conf \

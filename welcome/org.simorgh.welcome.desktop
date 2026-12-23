@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Simorgh Welcome
+Name[fa]=خوش‌آمد سیمرغ
+Comment=First steps, optional installs and snapshots
+Comment[fa]=گام‌های نخست، نصب‌های اختیاری و اسنپ‌شات‌ها
+Exec=simorgh-welcome
+Icon=simorgh-logo
+Terminal=false
+Categories=System;Settings;
+Keywords=welcome;setup;snapshots;drivers;

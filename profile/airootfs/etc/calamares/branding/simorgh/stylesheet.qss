@@ -1,0 +1,24 @@
+/* Simorgh Alborz Dawn — Calamares sidebar contrast fix.
+   Phase 5 shipped only the old lowercase style keys in
+   branding.desc, which Calamares 3.4 ignores: the sidebar rendered
+   black and the step list was unreadable (owner report
+   2026-12-23). branding.desc now carries the capitalised keys;
+   this stylesheet pins the same plum/amber/cream palette on the
+   sidebar widgets themselves so the steps stay readable whatever
+   palette the root session inherits. The step list itself is drawn
+   by a custom delegate driven by the branding colors, so those
+   keys remain the primary fix. */
+
+#sidebarApp {
+    background-color: #1a1025;
+    color: #fff3e8;
+}
+
+#sidebarMenuApp {
+    background-color: #1a1025;
+    color: #fff3e8;
+}
+
+#logoApp {
+    background-color: #1a1025;
+}

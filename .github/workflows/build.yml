@@ -126,6 +126,8 @@ jobs:
             evidence-install/rollback-transcript-*.log
             evidence-install/install-progress.png
             evidence-install/calamares.png
+            evidence-install/calamares-sidebar.png
+            evidence-install/welcome.png
             evidence-install/install-final.png
             evidence-install/installed-login.png
             evidence-install/grub-menu.png

@@ -1,5 +1,5 @@
-# Simorgh Phase 5: KDE Plasma live desktop, minimal apps, Calamares
-# installer, Snapper snapshot stack, Alborz Dawn branding.
+# Simorgh Phase 6: KDE Plasma live desktop, minimal apps, Calamares
+# installer, Snapper snapshot stack, Alborz Dawn branding, Welcome app.
 # NOT included on purpose: gwenview, spectacle, discover (Welcome-optional
 # later), proprietary NVIDIA (post-install via Welcome).
 # Calamares + ckbcomp + paru + vazirmatn-fonts are built from AUR in CI
@@ -52,6 +52,10 @@ base-devel
 bluez
 bluez-utils
 paru
+# --- Welcome app (Phase 6, built in CI from welcome/) ---
+simorgh-welcome
+kirigami
+qqc2-desktop-style
 # --- Boot splash (Phase 5 branding) ---
 plymouth
 # --- Snapper snapshot stack (Phase 4, all official extra) ---

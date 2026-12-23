@@ -83,7 +83,7 @@ qemu-system-x86_64 \
   -display none -serial file:"$EV/serial-install.log" \
   -monitor unix:"$EV/monitor.sock",server,nowait &
 QPID=$!
-deadline=$((SECONDS + TIMEOUT)); ok=0; shot_exec=0; shot_cal=0
+deadline=$((SECONDS + TIMEOUT)); ok=0; shot_exec=0; shot_cal=0; shot_sidebar=0
 while [ $SECONDS -lt $deadline ]; do
   if grep -aq 'SIMORGH_INSTALL_DONE' "$EV/serial-install.log" 2>/dev/null; then ok=1; break; fi
   if grep -aq 'SIMORGH_INSTALL_FAIL' "$EV/serial-install.log" 2>/dev/null; then break; fi
@@ -92,6 +92,12 @@ while [ $SECONDS -lt $deadline ]; do
   fi
   if [ $shot_cal -eq 0 ] && [ $SECONDS -gt 100 ]; then
     screenshot calamares; shot_cal=1
+  fi
+  # Sidebar evidence: grab the installer as soon as its first page
+  # is up, while the full step list is on screen (Phase 6 fix for
+  # the black/unreadable sidebar reported 2026-12-23).
+  if [ $shot_sidebar -eq 0 ] && grep -aq 'page buttons' "$EV/serial-install.log" 2>/dev/null; then
+    sleep 3; screenshot calamares-sidebar; shot_sidebar=1
   fi
   if [ $shot_exec -eq 0 ] && [ $SECONDS -gt 240 ]; then
     screenshot install-progress; shot_exec=1
@@ -176,8 +182,12 @@ boot_installed() { # $1 stage letter, $2 screenshot basename or ""
     if [ "$stage" = "D" ] && [ $shot_done -eq 0 ] && [ -f "$EV/stage-d-ready" ]; then
       screenshot rolledback-login
       sendkey s i m o r g h 1 ret
-      sleep 30
+      sleep 45
       screenshot rolledback-desktop
+      # Welcome autostarts on first login of the installed system;
+      # give it a moment and capture it as Phase 6 evidence.
+      sleep 10
+      screenshot welcome
       touch "$EV/stage-d-done"
       shot_done=1
     fi
