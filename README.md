@@ -5,7 +5,7 @@ KDE Plasma, Calamares installer, Btrfs snapshots, first-class Persian support.
 Not an independent distribution: official Arch repos, full pacman compatibility,
 no telemetry. See [PLAN.md](PLAN.md) and [AGENTS.md](AGENTS.md).
 
-Status: Phase 5 done — KDE Plasma 6.8 Wayland live desktop with SDDM autologin,
+Status: Phase 6 done — KDE Plasma 6.8 Wayland live desktop with SDDM autologin,
 paru, minimal apps (dolphin/konsole/kate/firefox/ark), Persian fonts/keyboard,
 a working Calamares installer ("Install Simorgh" on the live desktop), and
 Btrfs snapshots: Snapper (timeline + cleanup timers, modest retention),
@@ -24,8 +24,20 @@ screenshots + serial logs in the install-evidence artifact). Branding
 covers the GRUB theme, Plymouth splash on the installed system, SDDM
 background, Plasma color scheme/wallpaper/panel, and Calamares
 branding; the live ISO boots without a splash by design. CI run
-51331802497 all green. Welcome app (Phase 6) comes next, after owner
-approval.
+51331802497 all green. Phase 6 adds the Simorgh Welcome app
+(Kirigami, English/Persian): system info and update shortcut,
+optional installs picked with checkboxes and installed in one
+pacman run (Discover, Spectacle, Gwenview, VS Code, LibreOffice,
+VLC, NVIDIA proprietary driver), Snapper snapshot list/create/
+rollback, tool shortcuts and documentation links. Privileged
+actions always confirm first and run visibly in a terminal.
+Welcome autostarts on first login of the installed system (not in
+the live ISO) and can be turned off with "Don't show this again".
+Phase 6 also fixes the Calamares sidebar, which rendered black
+with unreadable steps: the branding now uses the style keys
+Calamares 3.4 actually reads (plum sidebar, cream steps, amber
+current step). CI run 51443272149 all green (build, boot test,
+install + rollback test on a virtual disk).
 
 ## Build
 

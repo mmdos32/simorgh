@@ -1,36 +1,59 @@
 # Simorgh (سیمرغ) — Phase 0 Plan
 
-Status: Phase 5 DONE 2026-12-23 (Tehran). Identity picked by owner from
-mockups: direction 3 "Alborz Dawn" (deep plum #1A1025, amber #F59E0B
-dominant, cream text #FFF3E8, coral removed) + logo 2 "three-feather
-wing". Landed: logo SVG/PNG (pixmaps + hicolor 16-256 + scalable),
-os-release LOGO=simorgh-logo and amber ANSI_COLOR, Alborz Dawn default
-wallpaper (live + installed, Qaf Teal alternate kept), SimorghDawn
-Plasma color scheme + org.simorgh.dawn look-and-feel (Kickoff icon,
-panel, splash), SDDM Breeze over Alborz Dawn background, GRUB theme
-(plum/amber, logo, icons; live + installed, snapshots submenu intact),
-Plymouth two-step theme on the installed system, Calamares branding
-(logo, plum sidebar, welcome/slideshow). Plymouth is masked in the
-live image only (live GRUB boot hung with it; unmasked by installer
-cleanup, installed splash verified in install-test) and the live GRUB
-entries use gfxpayload=text without quiet (gfxpayload=keep + quiet
-hung/suppressed the live desktop evidence). CI run:
-https://github.com/mmdos32/simorgh/actions/runs/51331802497
+Status: Phase 6 DONE 2026-12-24 (Tehran), owner approved 2026-12-23
+23:37 together with a Calamares sidebar bug report. Two deliverables:
+(1) Sidebar fix — Phase 5 branding used the old lowercase style keys
+(sidebarBackground/...), which Calamares 3.4 ignores, so the sidebar
+rendered black with unreadable step labels. branding.desc now carries
+the capitalised keys (SidebarBackground plum #1A1025, SidebarText
+cream #FFF3E8, SidebarBackgroundCurrent amber #F59E0B,
+SidebarTextCurrent plum) plus the lowercase spellings with correct
+semantics and a stylesheet.qss pinning the same palette. CI
+screenshot shows all steps readable, current step amber.
+(2) Simorgh Welcome — native Qt/Kirigami app (welcome/ in repo,
+built in CI into the local build repo as the simorgh-welcome pacman
+package, rebuilt every run so the cache cannot mask source changes).
+Alborz Dawn header with three-feather logo, Vazirmatn, English UI
+with Persian toggle (mirrored). Sections: system info + update
+shortcut, optional installs as multi-select checkboxes installed in
+one pacman run (Discover, Spectacle, Gwenview, VS Code, LibreOffice,
+VLC, NVIDIA proprietary driver set; already-installed items marked),
+snapshot management (Snapper list, create, per-snapshot rollback via
+simorgh-rollback), shortcuts (Settings/Files/Terminal) and
+documentation links (Arch Wiki, Simorgh GitHub, KDE docs). Every
+privileged action confirms in-app first, then runs visibly in
+Konsole with sudo — no silent privileged commands, no separate
+package manager. Autostarts on first login of the installed system
+(skel autostart; suppressed in the live ISO via archiso markers),
+with a "Don't show this again" checkbox writing
+~/.config/simorgh-welcome-done; manual launch always works.
+CI run: https://github.com/mmdos32/simorgh/actions/runs/51443272149
 (build + boot-test + install/rollback test all success, snapshot
 2026/12/20). ISO simorgh-2026.12.23-x86_64.iso, artifact
-2,343,403,912 bytes (~2.18 GiB incl. checksum file), sha256
-83854f761619e504fe1b2f15995948f92081070085fbaf4ac62aaf51d2609338.
-Evidence: GRUB live menu, live desktop, Calamares, SDDM login, GRUB
-snapshot menu, rolled-back desktop screenshots + serial logs in the
-run's boot/install-evidence artifacts.
+2,343,424,392 bytes (~2.18 GiB incl. checksum file), sha256
+fe9b71ad523bb81578298237c5e9535853033190bfa208393d41a7aa8d71f7b3.
+Evidence in evidence-phase6/: calamares-sidebar.png (steps
+readable), welcome.png (Welcome autostarted on the installed
+system), plus install/boot logs. Install test also asserts the
+Welcome binary/autostart files, an offscreen launch, and the
+autostarted process running after graphical login. Two CI
+iterations caught real bugs before this run: the ApplicationWindow
+was invisible by default, and a synchronous snapper call in the
+backend constructor delayed the window past the screenshot —
+snapshot listing is async now.
 Manually unverified: manual/alongside/replace partitioning, LUKS,
-swap choices, non-default locale/keyboard in the installer, snapshot
-setup on manual layouts, Plymouth splash visual on real hardware
-(live ISO has no splash by design), real hardware. Phase 6 (Kirigami
-Welcome) needs owner gate approval.
-Phase 4 (Snapper/rollback, run 51285526834) and Phase 3 (installer,
-run 51198497988) done 2026-12-23; Phase 2 (KDE desktop, run
-50955773157) and Phase 1 (base ISO, run 50930578067) done 2026-12-22.
+swap choices, non-default locale/keyboard in the installer,
+snapshot setup on manual layouts, Plymouth splash visual on real
+hardware (live ISO has no splash by design), real hardware,
+Welcome optional-install/NVIDIA/rollback button flows end-to-end on
+real hardware (commands are shown and confirmed, but only the
+autostart/launch path is CI-verified). Phase 7 (release: hosting
+decision for the >2 GiB ISO, final tests, checksums, known issues)
+needs owner gate approval.
+Phase 5 (branding, run 51331802497), Phase 4 (Snapper/rollback, run
+51285526834) and Phase 3 (installer, run 51198497988) done
+2026-12-23; Phase 2 (KDE desktop, run 50955773157) and Phase 1
+(base ISO, run 50930578067) done 2026-12-22.
 Date: 2026-12-22. Agent: غلام (Muse). Owner host: NixOS.
 
 ## 1. Architecture
@@ -145,8 +168,9 @@ Consequences / options (owner decision needed):
   install to virtual disk + installed boot to SDDM/desktop evidence).
 - Phase 4 — Snapshots: DONE 2026-12-23 (run 51285526834, automated
   snapshot boot + rollback test, GRUB menu/desktop evidence).
-- Phase 5 — Branding: approved identity, themes, wallpaper, splash, GRUB theme.
-- Phase 6 — Welcome app: Kirigami, all actions tested.
+- Phase 5 — Branding: DONE 2026-12-23 (run 51331802497).
+- Phase 6 — Welcome app: DONE 2026-12-24 (run 51443272149, Kirigami
+  Welcome + Calamares sidebar contrast fix, screenshot evidence).
 - Phase 7 — Release: final tests, checksums, known issues, hosting decision, ISO.
 
 ## 10. Open decisions for the owner
