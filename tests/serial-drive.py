@@ -212,37 +212,52 @@ def stage_a(s):
           expect=r"broken", password=True)
     # grub-btrfs menu structure: "Simorgh snapshots" submenu, inside it
     # one submenu per snapshot (description | date), inside that one
-    # menuentry per kernel/initramfs/microcode combination.
+    # menuentry per kernel/initramfs combination. Boot the snapshot
+    # entry via grub-reboot with a numeric index path ("2>3>2"):
+    # title paths do not descend past the first submenu here (the
+    # space-padded snapshot titles never match -- seen in CI), while
+    # numeric paths are plain GRUB default-entry syntax.
     entries = s.run("sudo grep -E 'submenu|menuentry' /boot/grub/grub-btrfs.cfg",
                     password=True)
-    snap_sub = None
-    found_sub = None
-    title = None
+    outer_idx = -1
+    ci_idx = None
+    inner_idx = -1
+    entry_idx = None
+    in_ci = False
     for line in entries.splitlines():
         m = re.search(r"(submenu|menuentry)\s+'([^']+)'", line)
         if not m:
             continue
         kind, name = m.group(1), m.group(2)
-        if kind == "submenu":
-            # Outer snapshot submenu title is space-padded; inside it
-            # grub-btrfs repeats an unpadded header submenu. Only the
-            # first (outer) title works in a grub-reboot path.
-            if snap_sub is None and "ci pre-break" in name:
-                snap_sub = name
-                found_sub = name
-        elif snap_sub and title is None and \
-                "vmlinuz-linux & initramfs-linux.img" in name:
-            title = name
-    if not found_sub or not title:
+        if not line.startswith(" "):
+            # Top level of grub-btrfs.cfg: header entry + one submenu
+            # per snapshot.
+            outer_idx += 1
+            in_ci = kind == "submenu" and "ci pre-break" in name
+            if in_ci:
+                ci_idx = outer_idx
+                inner_idx = -1
+        elif in_ci:
+            inner_idx += 1
+            if entry_idx is None and kind == "menuentry" and \
+                    "vmlinuz-linux & initramfs-linux.img" in name:
+                entry_idx = inner_idx
+    if ci_idx is None or entry_idx is None:
         raise RuntimeError(
-            f"snapshot entry not found (sub={found_sub!r} title={title!r})"
+            f"snapshot entry not found (ci={ci_idx} entry={entry_idx})"
             f" in:\n{entries}")
-    submenu = s.run("sudo grep -i submenu /boot/grub/grub.cfg", password=True)
-    m = re.search(r"submenu\s+'([^']*[Ss]napshot[^']*)'", submenu)
-    sub = m.group(1) if m else "Simorgh snapshots"
-    path = f"{sub}>{found_sub}>{title}"
-    log(f"grub-reboot into {path}")
-    s.run(f"sudo grub-reboot {shlex.quote(path)}", password=True)
+    top = s.run("sudo grep -E '^(menuentry|submenu)' /boot/grub/grub.cfg",
+                password=True)
+    snap_idx = None
+    for i, line in enumerate(top.splitlines()):
+        if "Simorgh snapshots" in line:
+            snap_idx = i
+            break
+    if snap_idx is None:
+        raise RuntimeError(f"snapshots submenu not in grub.cfg:\n{top}")
+    path = f"{snap_idx}>{ci_idx}>{entry_idx}"
+    log(f"grub-reboot into snapshot entry {path}")
+    s.run(f"sudo grub-reboot {path}", password=True)
     s.run("sudo grub-editenv list", expect=r"next_entry")
     log("rebooting into snapshot")
     s.send("sudo reboot")
