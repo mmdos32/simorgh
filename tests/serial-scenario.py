@@ -238,9 +238,14 @@ def welcome_w1(s):
           "chmod 666 /tmp/.ydotool_socket; ls -l /tmp/.ydotool_socket'",
           password=True)
     src = base64.b64encode(open(WELCOME_DRIVE, "rb").read()).decode()
-    s.run(f"echo {src} | base64 -d > /tmp/welcome-drive.py && "
+    # Chunked: one huge echo line exceeds the tty line discipline.
+    s.run("rm -f /tmp/welcome-drive.b64", timeout=60)
+    for i in range(0, len(src), 1000):
+        s.run(f"printf %s '{src[i:i+1000]}' >> /tmp/welcome-drive.b64",
+              timeout=60)
+    s.run("base64 -d /tmp/welcome-drive.b64 > /tmp/welcome-drive.py && "
           "python3 -c \"import ast; ast.parse(open('/tmp/welcome-drive.py')"
-          ".read()); print('drive-ok')\"", expect=r"drive-ok")
+          ".read()); print('drive-ok')\"", expect=r"drive-ok", timeout=120)
     # Relaunch Welcome with accessibility on (autostart instance has
     # no AT-SPI bridge); manual launch is a real user path.
     s.run("pkill -x simorgh-welcome; sleep 1; "
