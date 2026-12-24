@@ -178,9 +178,10 @@ def signature(items):
 
 
 def dump_tree(items, label):
-    rows = [(r, n.strip()[:70], en, ck)
+    rows = [(r, n.strip()[:60], en, ck)
             for (o, n, r, sh, en, ck) in items if sh and n.strip()]
-    log(f"tree dump {label}: {rows[:90]}")
+    for i in range(0, min(len(rows), 90), 6):
+        log(f"tree dump {label}[{i}]: {rows[i:i+6]}")
 
 
 def find_item(items, patterns, roles=None):
@@ -286,9 +287,14 @@ def act_locale_welcome(items):
     dump_tree(items, "welcome-locale")
     hit = find_item(items, [r"فارسی", r"Persian"])
     if hit:
-        if not click(hit[0], f"language {hit[1]!r}"):
-            mouse_click(hit[0], f"language {hit[1]!r}")
+        mouse_click(hit[0], f"language {hit[1]!r}")
         time.sleep(3)
+        app = find_app()
+        texts = page_text(walk(app)) if app else ""
+        log(f"after language click, persian ui: {'بعدی' in texts}")
+        if "بعدی" not in texts:
+            click(hit[0], f"language retry {hit[1]!r}")
+            time.sleep(3)
         return True
     log("locale-fa: Persian language item not found on welcome page")
     return False
@@ -308,8 +314,7 @@ def act_keyboard(items):
     dump_tree(items2, "keyboard-after-search")
     hit = find_item(items2, [r"^Persian$", r"Persian", r"فارسی"])
     if hit:
-        if not click(hit[0], f"keyboard layout {hit[1]!r}"):
-            mouse_click(hit[0], f"keyboard layout {hit[1]!r}")
+        mouse_click(hit[0], f"keyboard layout {hit[1]!r}")
         time.sleep(2)
         return True
     log("locale-fa: Persian keyboard layout not found")
@@ -595,8 +600,7 @@ def drive(pid):
 
         # Scenario page actions (once each).
         if SCENARIO == "locale-fa" and "welcome-lang" not in done_actions \
-                and re.search(r"Welcome|خوش آمدید|Language", texts) \
-                and not on_partition_page(items):
+                and "Welcome to the Calamares installer" in texts:
             if act_locale_welcome(items):
                 done_actions.add("welcome-lang")
             else:
@@ -604,8 +608,7 @@ def drive(pid):
             time.sleep(2)
             continue
         if SCENARIO == "locale-fa" and "keyboard" not in done_actions \
-                and re.search(r"Keyboard|صفحه‌کلید|صفحه کلید", texts) \
-                and not on_partition_page(items):
+                and re.search(r"Keyboard model:|مدل صفحه", texts):
             act_keyboard(items)
             done_actions.add("keyboard")
             time.sleep(2)
@@ -691,6 +694,9 @@ def verify_common(c, root, grub, fstab):
     c.check("no calamares binary", not os.path.exists(root + "/usr/bin/calamares"))
     c.check("paru kept", os.path.exists(root + "/usr/bin/paru"))
     c.check("welcome kept", os.path.exists(root + "/usr/bin/simorgh-welcome"))
+    mirrorlist = read_file(root + "/etc/pacman.d/mirrorlist")
+    c.check("pacman mirrorlist has servers",
+            bool(re.search(r"^Server\s*=", mirrorlist, re.M)))
     c.check("os-release simorgh logo",
             "LOGO=simorgh-logo" in read_file(root + "/etc/os-release"))
 
@@ -849,8 +855,9 @@ def verify_scenario():
         c.check("encrypt hook", any("encrypt" in h for h in hooks))
         c.check("grub cryptdevice param", "cryptdevice=" in grub)
     if SCENARIO == "swap-file":
-        c.check("fstab swapfile", bool(re.search(r"swapfile|@swap", fstab)),
-                fstab.replace("\n", " | "))
+        c.check("fstab swapfile", "/swap/swapfile" in fstab)
+        c.check("fstab /swap @swap mount",
+                bool(re.search(r"\s/swap\s+btrfs\s+subvol=/@swap", fstab)))
     if SCENARIO == "swap-partition":
         c.check("swap partition exists", bool(by_fs.get("swap")),
                 str(by_fs.get("swap")))

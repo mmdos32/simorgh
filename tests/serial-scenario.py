@@ -191,10 +191,11 @@ def scenario_checks(s):
 
 
 def ydotool_type(s, text):
-    s.run(f"YDOTOOL_SOCKET=/tmp/.ydotool_socket ydotool type "
-          f"--key-delay 60 '{text}'", timeout=60)
+    if text:
+        s.run(f"YDOTOOL_SOCKET=/tmp/.ydotool_socket ydotool type "
+              f"--key-delay 60 '{text}'", timeout=60, check=False)
     s.run("YDOTOOL_SOCKET=/tmp/.ydotool_socket ydotool key 28:1 28:0",
-          timeout=60)
+          timeout=60, check=False)
 
 
 def welcome_drive(s, args, timeout=180):

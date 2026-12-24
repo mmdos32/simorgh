@@ -1,0 +1,10 @@
+# Simorgh mirrorlist (rolling Arch mirrors for the installed system).
+# The build itself uses a pinned snapshot (profile/pacman.conf), but
+# the installed system updates normally from rolling repos. Without
+# this file the pacman-mirrorlist package default (all servers
+# commented out) leaves pacman with "no servers configured" --
+# caught by the welcome pre-release scenario test 2026-12-24.
+Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch
+Server = https://mirror.rackspace.com/archlinux/$repo/os/$arch
+Server = https://mirrors.kernel.org/archlinux/$repo/os/$arch
+Server = https://mirror.alpix.eu/archlinux/$repo/os/$arch

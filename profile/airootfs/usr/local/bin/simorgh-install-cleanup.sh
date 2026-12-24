@@ -62,26 +62,33 @@ EOF
 done
 
 # fstab fix: Calamares 3.4 fstab module misses btrfs subvolume entries
-# when KPMCore reports the fs type as "Btrfs" (capital B, kpmcore 26).
-# Subvolumes exist and were mounted during install; make fstab match.
-# Only touches entries that are missing, so manual layouts with separate
-# partitions keep their own fstab lines.
-if grep -qE '[[:space:]]/[[:space:]]+btrfs[[:space:]]' /etc/fstab && \
-   ! grep -q 'subvol=' /etc/fstab && \
-   btrfs subvolume list / 2>/dev/null | grep -q 'path @$'; then
-  echo "simorgh-install-cleanup: fixing btrfs subvolume fstab entries"
-  python3 - <<'PYEOF'
+# when KPMCore reports the fs type as "Btrfs" (capital B, kpmcore 26),
+# misses the @swap mount for swapfile installs (so /swap/swapfile
+# never activates), and misses the swap-partition entry entirely
+# (both caught by the swap pre-release scenario tests 2026-12-24).
+# Subvolumes/partitions exist and were mounted during install; make
+# fstab match. Only touches entries that are missing, so manual
+# layouts with separate partitions keep their own fstab lines.
+echo "simorgh-install-cleanup: checking fstab completeness"
+python3 - <<'PYEOF'
 import re, subprocess
-subs = subprocess.run(["btrfs", "subvolume", "list", "/"],
-                      capture_output=True, text=True).stdout
-have = {m.group(1) for m in re.finditer(r"path (\S+)$", subs, re.M)}
+
+def run(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout
+
 lines = open("/etc/fstab").read().splitlines()
 out, root_uuid, root_opts = [], None, "defaults,noatime,compress=zstd,space_cache=v2"
+have = set()
+if subprocess.run(["stat", "-f", "-c", "%T", "/"],
+                  capture_output=True, text=True).stdout.strip() == "btrfs":
+    subs = run(["btrfs", "subvolume", "list", "/"])
+    have = {m.group(1) for m in re.finditer(r"path (\S+)$", subs, re.M)}
 for line in lines:
     f = line.split()
     if len(f) >= 4 and f[1] == "/" and f[2] == "btrfs":
         root_uuid, root_opts = f[0], f[3]
-        line = f"{f[0]} / btrfs subvol=/@,{f[3]} 0 0"
+        if "subvol=" not in f[3] and "@" in have:
+            line = f"{f[0]} / btrfs subvol=/@,{f[3]} 0 0"
     out.append(line)
 existing = {l.split()[1] for l in lines if len(l.split()) >= 2
             and not l.startswith("#")}
@@ -89,9 +96,36 @@ for mp, sv in [("/home", "@home"), ("/var/log", "@var_log"),
                ("/.snapshots", "@snapshots")]:
     if root_uuid and sv in have and mp not in existing:
         out.append(f"{root_uuid} {mp} btrfs subvol=/{sv},{root_opts} 0 0")
+        print(f"simorgh-install-cleanup: fstab += {mp} subvol=/{sv}")
+# Swapfile lives in the @swap subvolume mounted at /swap; without
+# this mount the fstab swapfile entry points at a nonexistent path.
+# No compression on the swap subvolume.
+if root_uuid and "@swap" in have and "/swap" not in existing:
+    out.append(f"{root_uuid} /swap btrfs subvol=/@swap,defaults,noatime 0 0")
+    print("simorgh-install-cleanup: fstab += /swap subvol=/@swap")
+# Swap partition on the same disk as root: Calamares creates it but
+# writes no fstab entry, so it never activates.
+root_src = run(["findmnt", "-nlo", "SOURCE", "/"]).strip().split("[")[0]
+blk = {}
+for line in run(["lsblk", "-nlo", "NAME,PKNAME,FSTYPE,UUID"]).splitlines():
+    f = line.split()
+    if len(f) >= 2:
+        blk["/dev/" + f[0]] = f
+disk = root_src
+for _ in range(3):
+    row = blk.get(disk)
+    if row and len(row) >= 2 and row[1]:
+        disk = "/dev/" + row[1]
+    else:
+        break
+fstab_text = "\n".join(out)
+for dev, f in blk.items():
+    if len(f) == 4 and f[2] == "swap" and "/dev/" + f[1] == disk \
+            and f[3] not in fstab_text:
+        out.append(f"UUID={f[3]} none swap defaults 0 0")
+        print(f"simorgh-install-cleanup: fstab += swap partition {dev}")
 open("/etc/fstab", "w").write("\n".join(out) + "\n")
 PYEOF
-fi
 
 # GRUB cannot read zstd-compressed files on btrfs ("premature end of
 # file" loading the kernel, seen in CI). Keep /boot uncompressed:
