@@ -90,6 +90,11 @@ def preseed():
     if SCENARIO == "swap-partition":
         s = s.replace("initialSwapChoice: none", "initialSwapChoice: small")
     open(p, "w").write(s)
+    if SCENARIO == "locale-fa":
+        k = "/etc/calamares/modules/keyboard.conf"
+        ks = open(k).read().replace("defaultLayout: us",
+                                     "defaultLayout: ir")
+        open(k, "w").write(ks)
     u = "/etc/calamares/modules/users.conf"
     s = open(u).read()
     if "presets:" not in s:
@@ -180,7 +185,7 @@ def signature(items):
 def dump_tree(items, label):
     rows = []
     for (o, n, r, sh, en, ck) in items:
-        if not (sh and n.strip()):
+        if not (sh and n.strip()) or r == "list item":
             continue
         try:
             ext = o.queryComponent().getExtents(0)
@@ -385,6 +390,35 @@ def act_locale_welcome(items):
         return True
     log("locale-fa: Persian language item not found on welcome page")
     return False
+
+
+def act_locale_page(items):
+    """Locale page: Change language to fa_IR via the dialog."""
+    dump_tree(items, "locale-page")
+    changes = [o for (o, n, r, sh, en, ck) in items
+               if sh and en and n.strip().startswith("Change")]
+    if not changes:
+        log("locale-fa: no Change button on locale page")
+        return False
+    click(changes[0], "locale language Change")
+    time.sleep(2)
+    app = find_app()
+    items2 = walk(app) if app else items
+    dump_tree(items2, "locale-change-dialog")
+    hit = find_item(items2, [r"fa_IR", r"Persian", r"فارسی"])
+    if hit:
+        mouse_click(hit[0], f"locale choice {hit[1]!r}")
+        time.sleep(1)
+        click(hit[0], f"locale choice atspi {hit[1]!r}")
+        time.sleep(2)
+    app = find_app()
+    items3 = walk(app) if app else items2
+    dump_tree(items3, "locale-change-after")
+    for want in ("OK", "Apply", "Select"):
+        if click_named(items3, [rf"^{want}$"], f"locale dialog {want}"):
+            break
+    time.sleep(2)
+    return bool(hit)
 
 
 def act_keyboard(items):
@@ -694,6 +728,12 @@ def drive(pid):
                 done_actions.add("welcome-lang")
             else:
                 done_actions.add("welcome-lang")  # do not loop forever
+            time.sleep(2)
+            continue
+        if SCENARIO == "locale-fa" and "locale-page" not in done_actions \
+                and "Region:" in texts:
+            act_locale_page(items)
+            done_actions.add("locale-page")
             time.sleep(2)
             continue
         if SCENARIO == "locale-fa" and "keyboard" not in done_actions \

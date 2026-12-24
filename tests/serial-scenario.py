@@ -264,7 +264,16 @@ def welcome_w1(s):
     # Optional install: Spectacle through Welcome -> Konsole -> sudo.
     welcome_drive(s, "install-spectacle")
     time.sleep(6)
-    ydotool_type(s, PASSWORD)
+    s.run("pgrep -a konsole; pgrep -a pacman; echo diag-done",
+          check=False)
+    for attempt in range(6):
+        ydotool_type(s, PASSWORD)
+        time.sleep(20)
+        out = s.run("pacman -Q spectacle 2>/dev/null || echo not-yet; "
+                    "pgrep -a pacman || echo no-pacman", check=False)
+        if "spectacle " in out or "pacman" in out.splitlines()[-1]:
+            break
+        log(f"welcome install attempt {attempt}: {out.strip()[-120:]}")
     poll(s, "pacman -Q spectacle 2>/dev/null || echo not-yet",
          r"^spectacle ", timeout=1200)
     log("spectacle installed via Welcome")
