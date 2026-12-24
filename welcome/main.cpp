@@ -149,10 +149,19 @@ public:
     {
         const QString script = command
             + QStringLiteral("; echo; read -p 'Press Enter to close...' _");
-        QProcess::startDetached(
+        const bool ok = QProcess::startDetached(
             QStringLiteral("konsole"),
             {QStringLiteral("-e"), QStringLiteral("bash"),
              QStringLiteral("-lc"), script});
+        if (!ok) {
+            QFile log(QStandardPaths::writableLocation(
+                          QStandardPaths::CacheLocation)
+                      + QStringLiteral("/simorgh-welcome.log"));
+            QDir().mkpath(QFileInfo(log).absolutePath());
+            if (log.open(QIODevice::Append | QIODevice::Text))
+                log.write("konsole launch failed for: "
+                          + command.toUtf8() + "\n");
+        }
     }
 
     Q_INVOKABLE void installPackages(const QStringList &packages)

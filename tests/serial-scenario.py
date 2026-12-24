@@ -262,9 +262,13 @@ def welcome_w1(s):
         raise RuntimeError("nvidia confirm dialog did not name packages")
     log("nvidia confirm path ok (cancelled, not installed)")
     # Optional install: Spectacle through Welcome -> Konsole -> sudo.
+    s.run("which konsole; konsole --version; ls ~/.cache/ 2>/dev/null; "
+          "cat ~/.cache/simorgh-welcome.log 2>/dev/null; echo diag2-done",
+          check=False)
     welcome_drive(s, "install-spectacle")
     time.sleep(6)
-    s.run("pgrep -a konsole; pgrep -a pacman; echo diag-done",
+    s.run("pgrep -a konsole; pgrep -a pacman; "
+          "cat ~/.cache/simorgh-welcome.log 2>/dev/null; echo diag-done",
           check=False)
     for attempt in range(6):
         ydotool_type(s, PASSWORD)

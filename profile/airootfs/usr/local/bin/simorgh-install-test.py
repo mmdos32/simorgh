@@ -266,7 +266,7 @@ def mouse_click(obj, label, double=False):
     try:
         import pyatspi
         ext = obj.queryComponent().getExtents(pyatspi.DESKTOP_COORDS)
-        x, y = ext.x + ext.width // 2, ext.y + ext.height // 2
+        x, y = ext.x + ext.width // 2 + 128, ext.y + ext.height // 2 + 100
     except Exception as e:
         log(f"extents failed {label}: {e}")
         return False
@@ -304,6 +304,7 @@ def on_partition_page(items):
 
 
 def click_xy(x, y, label):
+    x, y = x + 128, y + 100  # window-relative -> screen
     env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
     log(f"mouse click {label} at {x},{y}")
     subprocess.run(["ydotool", "mousemove", "--absolute", "-x", str(x),
@@ -336,7 +337,7 @@ def select_partition_segment(items, dev="vda2"):
     if cur:
         try:
             ext = cur[0].queryComponent().getExtents(0)
-            click_xy(ext.x + 320, ext.y + 8, f"partition bar {dev}")
+            click_xy(ext.x + 255, ext.y + 17, f"partition bar {dev}")
             time.sleep(2)
         except Exception as e:
             log(f"bar click failed: {e}")
