@@ -125,7 +125,7 @@ private:
         const QString out =
             QString::fromUtf8(m_snapper.readAllStandardOutput());
         for (const QString &line : out.split(QLatin1Char('\n'))) {
-            const QStringList cols = line.split(QLatin1Char('|'));
+            const QStringList cols = line.split(QRegularExpression(QStringLiteral("[|\\x{2502}]")));
             if (cols.size() < 7)
                 continue;
             bool ok = false;

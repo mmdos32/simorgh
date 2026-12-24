@@ -81,7 +81,6 @@ qemu-system-x86_64 \
   -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
   -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
   -nic user,model=virtio-net-pci \
-  -device virtio-tablet-pci -device virtio-keyboard-pci \
   -display none -serial file:"$EV/serial-install.log" \
   -monitor unix:"$EV/monitor.sock",server,nowait &
 QPID=$!
@@ -105,8 +104,14 @@ def mon(cmds):
     s.close()
 keymap = {"-": "minus", "_": "shift-minus"}
 for x, y, dbl in clicks[clicks_done:]:
-    sx, sy = int(x) * 32767 // 1280, int(y) * 32767 // 800
-    cmds = [f"mouse_move {sx} {sy}", "mouse_button 1", "mouse_button 0"]
+    # PS/2 relative pointer: slam to top-left, then step to target.
+    cmds = ["mouse_move -2000 -2000"]
+    rx, ry = int(x), int(y)
+    while rx > 0 or ry > 0:
+        dx, dy = min(rx, 200), min(ry, 200)
+        cmds.append(f"mouse_move {dx} {dy}")
+        rx -= dx; ry -= dy
+    cmds += ["mouse_button 1", "mouse_button 0"]
     if dbl == "1":
         cmds += ["mouse_button 1", "mouse_button 0"]
     mon(cmds); print(f"host click {x},{y} double={dbl}", flush=True)
@@ -166,8 +171,7 @@ boot_installed() { # $1 stage label for serial-scenario, $2 screenshot
     -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
     -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
     -nic user,model=virtio-net-pci \
-    -device virtio-tablet-pci -device virtio-keyboard-pci \
-    -display none -no-reboot \
+      -display none -no-reboot \
     -chardev socket,id=ser0,path="$EV/serial.sock",server=on,wait=off,logfile="$EV/serial-boot-$stage.log" \
     -serial chardev:ser0 \
     -monitor unix:"$EV/monitor.sock",server,nowait &
