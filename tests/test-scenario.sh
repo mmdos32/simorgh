@@ -105,7 +105,8 @@ def mon(cmds):
     s.close()
 keymap = {"-": "minus", "_": "shift-minus"}
 for x, y, dbl in clicks[clicks_done:]:
-    cmds = [f"mouse_move {x} {y}", "mouse_button 1", "mouse_button 0"]
+    sx, sy = int(x) * 32767 // 1280, int(y) * 32767 // 800
+    cmds = [f"mouse_move {sx} {sy}", "mouse_button 1", "mouse_button 0"]
     if dbl == "1":
         cmds += ["mouse_button 1", "mouse_button 0"]
     mon(cmds); print(f"host click {x},{y} double={dbl}", flush=True)
