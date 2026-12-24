@@ -339,7 +339,7 @@ Kirigami.ApplicationWindow {
                                     + "\n\nsudo simorgh-rollback "
                                     + modelData.number,
                                     "sudo simorgh-rollback "
-                                    + modelData.number, [])
+                                    + modelData.number + " --yes", [])
                             }
                         }
                     }
