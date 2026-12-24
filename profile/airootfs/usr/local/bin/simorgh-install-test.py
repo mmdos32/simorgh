@@ -218,9 +218,8 @@ def click_named(items, patterns, label, roles=None):
 
 
 def ydotool_type(value):
-    env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
-    subprocess.run(["ydotool", "type", "--key-delay", "40", value],
-                   env=env, timeout=30)
+    log(f"TYPE {value}")
+    time.sleep(10)
 
 
 def set_text_field(obj, value, label):

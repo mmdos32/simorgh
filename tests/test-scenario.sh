@@ -81,10 +81,46 @@ qemu-system-x86_64 \
   -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
   -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
   -nic user,model=virtio-net-pci \
+  -usb -device usb-tablet -device usb-kbd \
   -display none -serial file:"$EV/serial-install.log" \
   -monitor unix:"$EV/monitor.sock",server,nowait &
 QPID=$!
 deadline=$((SECONDS + TIMEOUT)); ok=0; shot_sidebar=0; shot_part=0; shot_exec=0
+clicks_done=0; types_done=0
+host_inject() {
+  python3 - "$EV" "$clicks_done" "$types_done" <<'PYEOF'
+import re, socket, sys, time
+ev, clicks_done, types_done = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+try:
+    txt = open(f"{ev}/serial-install.log", errors="replace").read()
+except OSError:
+    txt = ""
+clicks = re.findall(r"SIMORGH_INSTALL CLICK (\d+) (\d+) (\d)", txt)
+types = re.findall(r"SIMORGH_INSTALL TYPE (\S+)", txt)
+def mon(cmds):
+    s = socket.socket(socket.AF_UNIX); s.settimeout(10)
+    s.connect(f"{ev}/monitor.sock"); s.recv(4096)
+    for c in cmds:
+        s.sendall((c + "\n").encode()); time.sleep(0.35)
+    s.close()
+keymap = {"-": "minus", "_": "shift-minus"}
+for x, y, dbl in clicks[clicks_done:]:
+    cmds = [f"mouse_move {x} {y}", "mouse_button 1", "mouse_button 0"]
+    if dbl == "1":
+        cmds += ["mouse_button 1", "mouse_button 0"]
+    mon(cmds); print(f"host click {x},{y} double={dbl}", flush=True)
+for value in types[types_done:]:
+    keys = []
+    for ch in value:
+        if ch.isupper():
+            keys.append("shift-" + ch.lower())
+        else:
+            keys.append(keymap.get(ch, ch))
+    mon([f"sendkey {k}" for k in keys])
+    print(f"host typed {len(value)} chars", flush=True)
+print(f"INJECTED {len(clicks)} {len(types)}")
+PYEOF
+}
 while [ $SECONDS -lt $deadline ]; do
   if grep -aq 'SIMORGH_INSTALL_DONE' "$EV/serial-install.log" 2>/dev/null; then ok=1; break; fi
   if grep -aq 'SIMORGH_INSTALL_FAIL' "$EV/serial-install.log" 2>/dev/null; then break; fi
@@ -100,8 +136,11 @@ while [ $SECONDS -lt $deadline ]; do
   if [ $shot_exec -eq 0 ] && grep -aq 'SIMORGH_INSTALL_EXEC' "$EV/serial-install.log" 2>/dev/null; then
     sleep 20; screenshot install-progress; shot_exec=1
   fi
+  inj=$(host_inject | tail -1)
+  clicks_done=$(echo "$inj" | cut -d' ' -f2)
+  types_done=$(echo "$inj" | cut -d' ' -f3)
   kill -0 $QPID 2>/dev/null || break
-  sleep 10
+  sleep 2
 done
 screenshot install-final
 grep -aE 'SIMORGH_INSTALL|verify |page buttons|tree dump' "$EV/serial-install.log" | tail -80 || true
@@ -125,7 +164,7 @@ boot_installed() { # $1 stage label for serial-scenario, $2 screenshot
     -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
     -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
     -nic user,model=virtio-net-pci \
-    -usb -device usb-kbd \
+    -usb -device usb-tablet -device usb-kbd \
     -display none -no-reboot \
     -chardev socket,id=ser0,path="$EV/serial.sock",server=on,wait=off,logfile="$EV/serial-boot-$stage.log" \
     -serial chardev:ser0 \

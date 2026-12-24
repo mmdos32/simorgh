@@ -308,6 +308,7 @@ def welcome_w1(s):
     # Break marker, roll back via Welcome, reboot.
     s.run("echo broken | sudo tee /etc/simorgh-welcome-marker",
           expect=r"broken", password=True)
+    s.run("sudo -v", password=True, check=False)
     welcome_drive(s, f"rollback {num}")
     time.sleep(6)
     ydotool_type(s, PASSWORD)
