@@ -262,18 +262,10 @@ def set_passwords(items, value=PASSWORD):
 
 
 def ydotool_move_click(x, y, double=False):
-    env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
-    subprocess.run(["ydotool", "mousemove", "-x", "-3000", "-y", "-3000"],
-                   env=env, timeout=15)
-    time.sleep(0.3)
-    subprocess.run(["ydotool", "mousemove", "-x", str(x), "-y", str(y)],
-                   env=env, timeout=15)
-    time.sleep(0.4)
-    subprocess.run(["ydotool", "click", "0xC0"], env=env, timeout=15)
-    if double:
-        time.sleep(0.25)
-        subprocess.run(["ydotool", "click", "0xC0"], env=env, timeout=15)
-    time.sleep(1)
+    # Host-side QEMU monitor injection (ydotool does not reach the
+    # Wayland session in CI). Host watches serial for CLICK markers.
+    log(f"CLICK {x} {y} {1 if double else 0}")
+    time.sleep(12)
 
 def mouse_click(obj, label, double=False):
     """Real pointer click at the object's centre via ydotool."""
