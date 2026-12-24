@@ -137,7 +137,8 @@ while [ $SECONDS -lt $deadline ]; do
   if [ $shot_exec -eq 0 ] && grep -aq 'SIMORGH_INSTALL_EXEC' "$EV/serial-install.log" 2>/dev/null; then
     sleep 20; screenshot install-progress; shot_exec=1
   fi
-  inj=$(host_inject | tail -1)
+  inj=$(host_inject); echo "$inj" | grep -v '^INJECTED' || true
+  inj=$(echo "$inj" | tail -1)
   clicks_done=$(echo "$inj" | cut -d' ' -f2)
   types_done=$(echo "$inj" | cut -d' ' -f3)
   kill -0 $QPID 2>/dev/null || break

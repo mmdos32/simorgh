@@ -179,7 +179,7 @@ public:
         // databases against rolling mirrors, so plain -S 404s once
         // package files rotate. Full upgrade first is also the only
         // supported Arch path (no partial upgrades).
-        runInTerminal(QStringLiteral("sudo pacman -Syu --needed ")
+        runInTerminal(QStringLiteral("sudo pacman -Syu --noconfirm --needed ")
                       + safe.join(QLatin1Char(' ')));
     }
 
