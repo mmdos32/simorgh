@@ -1,6 +1,15 @@
 # Simorgh (سیمرغ) — Phase 0 Plan
 
-Status: Phase 6 DONE 2026-12-24 (Tehran), owner approved 2026-12-23
+Status: Pre-release test pass 2026-12-24 (Tehran), owner chose
+tests before Phase 7/release. CI run 51586837264: build, boot,
+erase install/rollback regression, swap-file, swap-partition and
+Welcome end-to-end (optional install, snapshot create, rollback;
+NVIDIA confirm path only) PASS. Alongside/replace/manual/
+manual-ext4/LUKS/locale-fa FAIL on GUI automation (pointer input
+does not reach Calamares custom widgets in CI), not proven
+product failures, but NOT verified - manual check required
+before release. Details: evidence-prerelease/RESULTS.md.
+Phase 6 DONE 2026-12-24 (Tehran), owner approved 2026-12-23
 23:37 together with a Calamares sidebar bug report. Two deliverables:
 (1) Sidebar fix — Phase 5 branding used the old lowercase style keys
 (sidebarBackground/...), which Calamares 3.4 ignores, so the sidebar

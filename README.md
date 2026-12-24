@@ -38,6 +38,14 @@ with unreadable steps: the branding now uses the style keys
 Calamares 3.4 actually reads (plum sidebar, cream steps, amber
 current step). CI run 51443272149 all green (build, boot test,
 install + rollback test on a virtual disk).
+Pre-release tests (2026-12-24, CI run 51586837264): swap file,
+swap partition and the Welcome flows (optional install, snapshot
+create/rollback) pass in CI. Alongside/replace/manual
+partitioning, LUKS and fa_IR installer locale are configured but
+not yet verified (GUI automation limit in CI; manual check
+required). Secure Boot is not supported in v1. See
+evidence-prerelease/RESULTS.md and
+docs/real-hardware-checklist-fa.md.
 
 ## Build
 
