@@ -178,10 +178,20 @@ def signature(items):
 
 
 def dump_tree(items, label):
-    rows = [(r, n.strip()[:60], en, ck)
-            for (o, n, r, sh, en, ck) in items if sh and n.strip()]
-    for i in range(0, min(len(rows), 90), 6):
-        log(f"tree dump {label}[{i}]: {rows[i:i+6]}")
+    rows = []
+    for (o, n, r, sh, en, ck) in items:
+        if not (sh and n.strip()):
+            continue
+        try:
+            ext = o.queryComponent().getExtents(0)
+            if ext.width <= 0 or ext.height <= 0:
+                continue
+            rows.append((r, n.strip()[:50], en, ck,
+                         f"{ext.x},{ext.y},{ext.width}x{ext.height}"))
+        except Exception:
+            rows.append((r, n.strip()[:50], en, ck, "?"))
+    for i in range(0, min(len(rows), 140), 5):
+        log(f"tree dump {label}[{i}]: {rows[i:i+5]}")
 
 
 def find_item(items, patterns, roles=None):
@@ -288,6 +298,49 @@ def on_partition_page(items):
             or "Manual partitioning" in t or "پاک کردن دیسک" in t)
 
 
+def click_xy(x, y, label):
+    env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
+    log(f"mouse click {label} at {x},{y}")
+    subprocess.run(["ydotool", "mousemove", "--absolute", "-x", str(x),
+                    "-y", str(y)], env=env, timeout=15)
+    time.sleep(0.4)
+    subprocess.run(["ydotool", "click", "0xC0"], env=env, timeout=15)
+    time.sleep(1)
+    return True
+
+
+def select_partition_segment(items, dev="vda2"):
+    """Click a partition segment/label in the Current: bar.
+
+    Alongside/Replace keep Next disabled until a partition is
+    selected in the custom bar widget. The legend label (vda2)
+    is clickable; fall back to clicking the bar itself right of
+    the Current: label.
+    """
+    hit = find_item(items, [rf"^{dev}$"])
+    if hit:
+        mouse_click(hit[0], f"partition legend {dev}")
+        time.sleep(2)
+    app = find_app()
+    items2 = walk(app) if app else items
+    dump_tree(items2, f"partition-after-select-{dev}")
+    names = [n.strip() for (_, n) in buttons(items2)]
+    if "Next" in names:
+        return True
+    cur = find_item(items2, [r"^Current:$"])
+    if cur:
+        try:
+            ext = cur[0].queryComponent().getExtents(0)
+            click_xy(ext.x + 320, ext.y + 8, f"partition bar {dev}")
+            time.sleep(2)
+        except Exception as e:
+            log(f"bar click failed: {e}")
+    app = find_app()
+    items3 = walk(app) if app else items2
+    dump_tree(items3, f"partition-after-barclick-{dev}")
+    return "Next" in [n.strip() for (_, n) in buttons(items3)]
+
+
 def act_locale_welcome(items):
     """Welcome page: pick Persian language (locale-fa scenario).
 
@@ -305,6 +358,22 @@ def act_locale_welcome(items):
         dump_tree(items, "welcome-locale-open")
     hit = find_item(items, [r"^فارسی$"], roles=("list item",))
     if hit:
+        try:
+            ext = hit[0].queryComponent().getExtents(0)
+            log(f"language item extents: {ext.x},{ext.y} {ext.width}x{ext.height}")
+        except Exception as e:
+            log(f"language extents failed: {e}")
+        # Selection interface on the parent list/combo.
+        try:
+            parent = hit[0].parent
+            sel = parent.querySelection()
+            for i in range(parent.childCount):
+                if parent.getChildAtIndex(i).name.strip() == "فارسی":
+                    log(f"selectChild({i}): {sel.selectChild(i)}")
+                    break
+        except Exception as e:
+            log(f"language selectChild failed: {e}")
+        time.sleep(2)
         mouse_click(hit[0], f"language {hit[1]!r}")
         time.sleep(3)
         app = find_app()
@@ -352,9 +421,9 @@ def act_partition(items):
                          "alongside radio")
         time.sleep(3)
         app = find_app()
-        if app:
-            dump_tree(walk(app), "partition-alongside-after")
-        return ok
+        items2 = walk(app) if app else items
+        dump_tree(items2, "partition-alongside-after")
+        return ok and select_partition_segment(items2, "vda2")
     if SCENARIO == "replace":
         ok = click_named(items, [r"Replace a partition", r"^Replace"],
                          "replace radio")
@@ -362,30 +431,12 @@ def act_partition(items):
         app = find_app()
         items2 = walk(app) if app else items
         dump_tree(items2, "partition-replace-after")
-        # Selector for the partition to replace: a combobox whose
-        # entries describe partitions. Open it and pick the OTHEROS
-        # partition (labelled in the pre-created disk; size/fs shown).
-        combo = find_item(items2, [r".*"], roles=("combo box",))
-        if combo:
-            click(combo[0], f"replace selector {combo[1]!r}")
-            time.sleep(2)
-            app = find_app()
-            items3 = walk(app) if app else items2
-            dump_tree(items3, "partition-replace-selector-open")
-            hit = find_item(items3, [r"OTHEROS", r"vda2", r"20.*GiB|20.*GB"])
-            if hit:
-                click(hit[0], f"replace target {hit[1]!r}")
-                time.sleep(2)
-            else:
-                log("replace: target partition entry not found in selector")
-        else:
-            log("replace: no combobox selector found")
-        return ok
+        return ok and select_partition_segment(items2, "vda2")
     if SCENARIO in ("manual", "manual-ext4"):
         ok = click_named(items, [r"Manual partitioning", r"^Manual"],
                          "manual radio")
         time.sleep(3)
-        return ok and act_manual()
+        return ok
     # Erase-like scenarios: explicitly click the Erase radio
     # (preseeding alone left Calamares on ext4 in Phase 3).
     click_named(items, [r"^Erase disk", r"پاک کردن دیسک"], "erase radio")
@@ -406,8 +457,17 @@ def act_partition(items):
               if sh and r == "password text"]
         log(f"luks passphrase fields visible: {len(pw)}")
         if pw:
-            set_passwords(items3, LUKS_PASSPHRASE)
-            time.sleep(2)
+            fields = [o for (o, n, r, sh, en, ck) in items3
+                      if sh and en and r == "password text"]
+            for o in fields[:2]:
+                mouse_click(o, "luks passphrase field")
+                time.sleep(0.5)
+                ydotool_type(LUKS_PASSPHRASE)
+                time.sleep(1)
+            app = find_app()
+            items4 = walk(app) if app else items3
+            log("luks next enabled: "
+                f"{'Next' in [n.strip() for (_, n) in buttons(items4)]}")
         return ok and bool(pw)
     return True
 
@@ -476,13 +536,19 @@ def manual_assign(dev, mountpoint, fmt, fs):
         app = find_app()
         items = walk(app) if app else []
     dump_tree(items, f"manual-dialog-{dev}")
-    # Format checkbox: set to desired state.
-    for (o, n, r, sh, en, ck) in items:
-        if sh and en and r == "check box" and re.search(r"Format", n, re.I):
-            if ck != fmt:
-                click(o, f"format checkbox -> {fmt}")
-                time.sleep(1)
-            break
+    # Content: Keep vs Format radio buttons (not a checkbox).
+    want = r"^Format$" if fmt else r"^Keep$"
+    hit = find_item(items, [want], roles=("radio button",))
+    if hit:
+        click(hit[0], f"content radio -> {'Format' if fmt else 'Keep'}")
+        time.sleep(1)
+    elif not hit:
+        for (o, n, r, sh, en, ck) in items:
+            if sh and en and r == "check box" and re.search(r"Format", n, re.I):
+                if ck != fmt:
+                    click(o, f"format checkbox -> {fmt}")
+                    time.sleep(1)
+                break
     app = find_app()
     items = walk(app) if app else items
     # Filesystem combobox (only meaningful when formatting).
@@ -634,6 +700,14 @@ def drive(pid):
                 and re.search(r"Keyboard model:|مدل صفحه", texts):
             act_keyboard(items)
             done_actions.add("keyboard")
+            time.sleep(2)
+            continue
+        if SCENARIO in ("manual", "manual-ext4") \
+                and "manual-page" not in done_actions \
+                and "New Partition Table" in texts:
+            ok = act_manual()
+            log(f"manual page action ok={ok}")
+            done_actions.add("manual-page")
             time.sleep(2)
             continue
         if "partition" not in done_actions and on_partition_page(items):
@@ -885,7 +959,7 @@ def verify_scenario():
     if SCENARIO == "swap-partition":
         c.check("swap partition exists", bool(by_fs.get("swap")),
                 str(by_fs.get("swap")))
-        c.check("fstab swap entry", bool(re.search(r"\sswap\s+swap\s", fstab)))
+        c.check("fstab swap entry", bool(re.search(r"\snone\s+swap\s", fstab)))
     if SCENARIO == "locale-fa":
         locale_conf = read_file(root + "/etc/locale.conf")
         log("locale.conf:\n" + locale_conf)
