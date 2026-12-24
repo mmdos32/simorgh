@@ -137,3 +137,54 @@ jobs:
             evidence-install/rolledback-desktop.png
             out/sha256sums.txt
           retention-days: 30
+  prerelease-tests:
+    # Pre-release test hardening (owner choice 2026-12-24: complete
+    # tests before any release). One virtual-disk install scenario
+    # per matrix job, driving the real Calamares GUI.
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged --device=/dev/kvm
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario:
+          - alongside
+          - replace
+          - manual
+          - manual-ext4
+          - luks
+          - swap-file
+          - swap-partition
+          - locale-fa
+          - welcome
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: simorgh-iso
+          path: out
+      - name: Install QEMU + disk tools from pinned snapshot
+        run: |
+          printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "${{ inputs.snapshot }}" > /etc/pacman.d/mirrorlist
+          sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
+          grep -q '^DisableDownloadTimeout' /etc/pacman.conf || sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
+          for i in 1 2 3; do pacman -Sy --noconfirm archlinux-keyring && break || sleep 15; done
+          pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga edk2-ovmf python libarchive util-linux gptfdisk dosfstools e2fsprogs mtools btrfs-progs
+      - name: Scenario install test (${{ matrix.scenario }}, virtual disk)
+        run: ./tests/test-scenario.sh out/*.iso ${{ matrix.scenario }} 2700
+      - name: Upload scenario evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prerelease-${{ matrix.scenario }}-evidence
+          path: |
+            evidence-prerelease-${{ matrix.scenario }}/serial-install.log
+            evidence-prerelease-${{ matrix.scenario }}/serial-boot-*.log
+            evidence-prerelease-${{ matrix.scenario }}/transcript-*.log
+            evidence-prerelease-${{ matrix.scenario }}/*.png
+            out/sha256sums.txt
+          retention-days: 30

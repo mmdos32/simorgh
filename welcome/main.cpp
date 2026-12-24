@@ -166,7 +166,11 @@ public:
         }
         if (safe.isEmpty())
             return;
-        runInTerminal(QStringLiteral("sudo pacman -S --needed ")
+        // -Syu, not -S: a fresh install carries snapshot-dated sync
+        // databases against rolling mirrors, so plain -S 404s once
+        // package files rotate. Full upgrade first is also the only
+        // supported Arch path (no partial upgrades).
+        runInTerminal(QStringLiteral("sudo pacman -Syu --needed ")
                       + safe.join(QLatin1Char(' ')));
     }
 

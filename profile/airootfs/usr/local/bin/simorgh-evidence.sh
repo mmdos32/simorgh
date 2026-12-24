@@ -22,7 +22,7 @@ for i in $(seq 1 90); do
     # CI automated install test: only with the explicit kernel flag
     # (set by tests/test-install.sh via direct kernel boot, never in the
     # GRUB menu) and a SIMORGH-TEST-DISK virtual disk attached.
-    if grep -q 'simorgh.installtest=1' /proc/cmdline; then
+    if grep -q 'simorgh.installtest=' /proc/cmdline; then
       echo "SIMORGH_INSTALLTEST_START"
       python3 /usr/local/bin/simorgh-install-test.py || echo "SIMORGH_INSTALLTEST_RC $?"
     fi
