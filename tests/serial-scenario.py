@@ -262,8 +262,12 @@ def welcome_w1(s):
         raise RuntimeError("nvidia confirm dialog did not name packages")
     log("nvidia confirm path ok (cancelled, not installed)")
     # Optional install: Spectacle through Welcome -> Konsole -> sudo.
-    s.run("which konsole; konsole --version; ls ~/.cache/ 2>/dev/null; "
-          "cat ~/.cache/simorgh-welcome.log 2>/dev/null; echo diag2-done",
+    s.run("bash -c 'export XDG_RUNTIME_DIR=/run/user/1000 "
+          "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "
+          "WAYLAND_DISPLAY=$(ls /run/user/1000 | grep -m1 \"^wayland-[0-9]*$\"); "
+          "konsole --version; nohup konsole -e bash -lc \"echo konsole-test; sleep 30\" "
+          ">/tmp/konsole.log 2>&1 & sleep 4; pgrep -a konsole; "
+          "cat /tmp/konsole.log; pkill -x konsole; echo diag2-done'",
           check=False)
     welcome_drive(s, "install-spectacle")
     time.sleep(6)

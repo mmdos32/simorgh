@@ -555,7 +555,23 @@ def manual_assign(dev, mountpoint, fmt, fs):
     if not row:
         log(f"manual: row for {dev} not found")
         return False
-    mouse_click(row[0], f"manual row {dev}", double=True)
+    # Select the row via AT-SPI selection, then Edit; double-click
+    # via ydotool as fallback (pointer injection may not reach
+    # the Wayland session).
+    try:
+        parent = row[0].parent
+        sel = parent.querySelection()
+        for i in range(parent.childCount):
+            if parent.getChildAtIndex(i).name.strip() == dev:
+                log(f"manual selectChild({i}): {sel.selectChild(i)}")
+                break
+    except Exception as e:
+        log(f"manual selectChild failed: {e}")
+    time.sleep(1)
+    app = find_app()
+    items = walk(app) if app else []
+    if not click_named(items, [r"^Edit$"], "manual edit button"):
+        mouse_click(row[0], f"manual row {dev}", double=True)
     time.sleep(2)
     app = find_app()
     items = walk(app) if app else []
@@ -1187,6 +1203,10 @@ def main():
         ("btrfs", ["bash", "-c",
                    "which mkfs.btrfs; grep btrfs /proc/filesystems; "
                    "lsmod | grep btrfs; modprobe -n btrfs && echo modprobe-ok"]),
+        ("ydotool", ["bash", "-c",
+                     "ls -l /tmp/.ydotool_socket; lsmod | grep uinput; "
+                     "YDOTOOL_SOCKET=/tmp/.ydotool_socket ydotool mousemove "
+                     "--absolute -x 640 -y 400; echo ydotool-rc=$?"]),
         ("kpmcore", ["bash", "-c",
                      "pacman -Q kpmcore btrfs-progs calamares; "
                      "ls -l /usr/bin/*btrfs* 2>&1; mkfs.btrfs --version; "
