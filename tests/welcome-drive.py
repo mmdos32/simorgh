@@ -142,6 +142,12 @@ def main():
         cancel = find(r"^Cancel$", roles=("push button", "button"))
         if cancel:
             click(cancel[0], "Cancel")
+        time.sleep(1)
+        # Untick NVIDIA so a later optional-install in the same
+        # Welcome session installs only what it selects.
+        box = find(r"NVIDIA", roles=("check box",))
+        if box and box[3]:
+            click(box[0], "untick NVIDIA")
         return 0 if hit else 1
     if cmd == "create-snapshot":
         hit = wait_find(r"Create snapshot now",

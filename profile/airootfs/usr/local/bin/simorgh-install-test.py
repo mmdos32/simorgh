@@ -261,6 +261,21 @@ def set_passwords(items, value=PASSWORD):
     return done
 
 
+
+def ydotool_move_click(x, y, double=False):
+    env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
+    subprocess.run(["ydotool", "mousemove", "-x", "-3000", "-y", "-3000"],
+                   env=env, timeout=15)
+    time.sleep(0.3)
+    subprocess.run(["ydotool", "mousemove", "-x", str(x), "-y", str(y)],
+                   env=env, timeout=15)
+    time.sleep(0.4)
+    subprocess.run(["ydotool", "click", "0xC0"], env=env, timeout=15)
+    if double:
+        time.sleep(0.25)
+        subprocess.run(["ydotool", "click", "0xC0"], env=env, timeout=15)
+    time.sleep(1)
+
 def mouse_click(obj, label, double=False):
     """Real pointer click at the object's centre via ydotool."""
     try:
@@ -270,16 +285,8 @@ def mouse_click(obj, label, double=False):
     except Exception as e:
         log(f"extents failed {label}: {e}")
         return False
-    env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
     log(f"mouse click {label} at {x},{y} double={double}")
-    subprocess.run(["ydotool", "mousemove", "--absolute", "-x", str(x),
-                    "-y", str(y)], env=env, timeout=15)
-    time.sleep(0.4)
-    subprocess.run(["ydotool", "click", "0xC0"], env=env, timeout=15)
-    if double:
-        time.sleep(0.25)
-        subprocess.run(["ydotool", "click", "0xC0"], env=env, timeout=15)
-    time.sleep(1)
+    ydotool_move_click(x, y, double)
     return True
 
 
@@ -305,13 +312,8 @@ def on_partition_page(items):
 
 def click_xy(x, y, label):
     x, y = x + 128, y + 100  # window-relative -> screen
-    env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
     log(f"mouse click {label} at {x},{y}")
-    subprocess.run(["ydotool", "mousemove", "--absolute", "-x", str(x),
-                    "-y", str(y)], env=env, timeout=15)
-    time.sleep(0.4)
-    subprocess.run(["ydotool", "click", "0xC0"], env=env, timeout=15)
-    time.sleep(1)
+    ydotool_move_click(x, y)
     return True
 
 
