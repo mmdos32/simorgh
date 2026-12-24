@@ -297,7 +297,7 @@ def welcome_w1(s):
     num = None
     for line in out.splitlines():
         if "manual" in line:
-            m = re.match(r"\s*(\d+)\s*[│|]", line)
+            m = re.match(r"\s*(\d+)\b", line)
             if m:
                 num = m.group(1)
     if not num:
