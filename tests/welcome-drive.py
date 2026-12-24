@@ -160,6 +160,10 @@ def main():
         return 0 if confirm_ok() else 1
     if cmd == "rollback":
         num = sys.argv[2]
+        refresh = find(r"^Refresh$", roles=("push button", "button"))
+        if refresh:
+            click(refresh[0], "Refresh snapshots")
+            time.sleep(5)
         # Snapshot rows: label "#<n>  manual · date" + Roll back button.
         # Buttons appear in row order; find the row label index among
         # snapshot labels and click the matching Roll back button.
