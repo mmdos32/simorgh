@@ -40,7 +40,9 @@ snapper --no-dbus -c root create-config /
 btrfs subvolume delete /.snapshots
 mkdir -p /.snapshots
 mount /.snapshots
-chmod 750 /.snapshots
+# 755 (not snapper's 750): Simorgh Welcome lists snapshots as the
+# normal user; with 750 it sees an empty list (pre-release test).
+chmod 755 /.snapshots
 
 # Retention: timeline snapshots are cheap (copy-on-write) and protect
 # against bad config edits that no pacman transaction brackets, but

@@ -268,7 +268,7 @@ Kirigami.ApplicationWindow {
                             font.family: "Vazirmatn"
                             enabled: !already
                             onToggled: {
-                                var next = root.selected;
+                                var next = Object.assign({}, root.selected);
                                 next[modelData.key] = checked;
                                 root.selected = next;
                             }

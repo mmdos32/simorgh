@@ -70,7 +70,7 @@ done
 # fstab match. Only touches entries that are missing, so manual
 # layouts with separate partitions keep their own fstab lines.
 echo "simorgh-install-cleanup: checking fstab completeness"
-python3 - <<'PYEOF'
+python3 - > /var/log/simorgh-cleanup.log 2>&1 <<'PYEOF'
 import re, subprocess
 
 def run(cmd):
@@ -106,6 +106,7 @@ if root_uuid and "@swap" in have and "/swap" not in existing:
 # Swap partition on the same disk as root: Calamares creates it but
 # writes no fstab entry, so it never activates.
 root_src = run(["findmnt", "-nlo", "SOURCE", "/"]).strip().split("[")[0]
+print("root_src:", root_src)
 blk = {}
 for line in run(["lsblk", "-nlo", "NAME,PKNAME,FSTYPE,UUID"]).splitlines():
     f = line.split()
@@ -118,6 +119,8 @@ for _ in range(3):
         disk = "/dev/" + row[1]
     else:
         break
+print("root disk:", disk)
+print("blk:", blk)
 fstab_text = "\n".join(out)
 for dev, f in blk.items():
     if len(f) == 4 and f[2] == "swap" and "/dev/" + f[1] == disk \

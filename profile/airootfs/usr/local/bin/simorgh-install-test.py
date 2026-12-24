@@ -39,7 +39,7 @@ import time
 
 PASSWORD = "simorgh1"
 LUKS_PASSPHRASE = "simorgh-luks-1"
-DEADLINE = time.time() + 50 * 60
+DEADLINE = time.time() + 25 * 60
 
 
 def scenario():
@@ -202,6 +202,12 @@ def click_named(items, patterns, label, roles=None):
     return click(hit[0], f"{label}: {hit[1]!r} ({hit[2]})")
 
 
+def ydotool_type(value):
+    env = dict(os.environ, YDOTOOL_SOCKET="/tmp/.ydotool_socket")
+    subprocess.run(["ydotool", "type", "--key-delay", "40", value],
+                   env=env, timeout=30)
+
+
 def set_text_field(obj, value, label):
     try:
         obj.queryEditableText().setTextContents(value)
@@ -283,9 +289,21 @@ def on_partition_page(items):
 
 
 def act_locale_welcome(items):
-    """Welcome page: pick Persian language (locale-fa scenario)."""
+    """Welcome page: pick Persian language (locale-fa scenario).
+
+    The language selector is a combo box; its list items exist in
+    the a11y tree while the popup is closed but have no usable
+    extents, so open the combo first, then click the item.
+    """
     dump_tree(items, "welcome-locale")
-    hit = find_item(items, [r"فارسی", r"Persian"])
+    combo = find_item(items, [r"American English"], roles=("combo box",))
+    if combo:
+        mouse_click(combo[0], "language combo open")
+        time.sleep(2)
+        app = find_app()
+        items = walk(app) if app else items
+        dump_tree(items, "welcome-locale-open")
+    hit = find_item(items, [r"^فارسی$"], roles=("list item",))
     if hit:
         mouse_click(hit[0], f"language {hit[1]!r}")
         time.sleep(3)
@@ -303,16 +321,21 @@ def act_locale_welcome(items):
 def act_keyboard(items):
     """Keyboard page: search and pick the Persian layout."""
     dump_tree(items, "keyboard")
-    # Search box first if present (placeholder-ish text entry).
+    # Type into the search box with real key events (AT-SPI set-text
+    # does not trigger the filter).
     for (o, n, r, sh, en, ck) in items:
-        if sh and en and r in ("text", "entry") and "password" not in r:
-            set_text_field(o, "Persian", "keyboard search")
+        if sh and en and r in ("text", "entry"):
+            mouse_click(o, "keyboard search focus")
+            time.sleep(1)
+            ydotool_type("Persian")
             time.sleep(2)
             break
     app = find_app()
     items2 = walk(app) if app else items
     dump_tree(items2, "keyboard-after-search")
-    hit = find_item(items2, [r"^Persian$", r"Persian", r"فارسی"])
+    # Layout list items only; the welcome language list also has a
+    # فارسی item in the tree and must not be clicked here.
+    hit = find_item(items2, [r"^Persian$"], roles=("list item",))
     if hit:
         mouse_click(hit[0], f"keyboard layout {hit[1]!r}")
         time.sleep(2)
@@ -687,6 +710,7 @@ def verify_common(c, root, grub, fstab):
     c.check("user tester", re.search(r"^tester:", passwd, re.M) is not None)
     c.check("live user gone", re.search(r"^simorgh:", passwd, re.M) is None)
     log("fstab:\n" + fstab)
+    log("cleanup log:\n" + read_file(root + "/var/log/simorgh-cleanup.log"))
     c.check("grub linux entry", "vmlinuz-linux" in grub)
     c.check("grub lts entry", "vmlinuz-linux-lts" in grub)
     c.check("no autologin",
@@ -918,6 +942,7 @@ def verify():
     check("live user gone", re.search(r"^simorgh:", passwd, re.M) is None)
     fstab = read("/etc/fstab")
     log("fstab:\n" + fstab)
+    log("cleanup log:\n" + read_file(root + "/var/log/simorgh-cleanup.log"))
     check("fstab @ compress=zstd", "subvol=/@" in fstab and "compress=zstd" in fstab)
     check("fstab @home", "subvol=/@home" in fstab)
     check("fstab @snapshots", "subvol=/@snapshots" in fstab)
