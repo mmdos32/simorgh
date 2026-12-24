@@ -81,7 +81,7 @@ qemu-system-x86_64 \
   -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
   -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
   -nic user,model=virtio-net-pci \
-  -usb -device usb-tablet -device usb-kbd \
+  -device virtio-tablet-pci -device virtio-keyboard-pci \
   -display none -serial file:"$EV/serial-install.log" \
   -monitor unix:"$EV/monitor.sock",server,nowait &
 QPID=$!
@@ -165,7 +165,7 @@ boot_installed() { # $1 stage label for serial-scenario, $2 screenshot
     -drive file="$EV/disk.raw",format=raw,if=none,id=hd \
     -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
     -nic user,model=virtio-net-pci \
-    -usb -device usb-tablet -device usb-kbd \
+    -device virtio-tablet-pci -device virtio-keyboard-pci \
     -display none -no-reboot \
     -chardev socket,id=ser0,path="$EV/serial.sock",server=on,wait=off,logfile="$EV/serial-boot-$stage.log" \
     -serial chardev:ser0 \
