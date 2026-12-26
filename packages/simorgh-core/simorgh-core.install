@@ -1,0 +1,33 @@
+# Keep the installed system identified as Simorgh and pointed at the
+# Simorgh package repo, so updates arrive with pacman (simorgh-update)
+# instead of a new ISO. Idempotent; runs on install and every upgrade.
+_simorgh_setup() {
+  cat > /etc/os-release <<'OSREL'
+NAME="Simorgh"
+PRETTY_NAME="Simorgh"
+ID=simorgh
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;245;158;11"
+HOME_URL="https://github.com/mmdos32/simorgh"
+DOCUMENTATION_URL="https://wiki.archlinux.org/"
+LOGO=simorgh-logo
+OSREL
+  if [ -f /etc/pacman.conf ] && ! grep -q '^\[simorgh\]' /etc/pacman.conf; then
+    awk '
+      /^\[core\]/ && !done {
+        print "[simorgh]"
+        print "SigLevel = Required"
+        print "Server = https://mmdos32.github.io/simorgh/$arch"
+        print ""
+        done = 1
+      }
+      { print }
+    ' /etc/pacman.conf > /etc/pacman.conf.simorgh-new \
+      && mv /etc/pacman.conf.simorgh-new /etc/pacman.conf
+  fi
+  pacman-key --populate simorgh >/dev/null 2>&1 || true
+}
+
+post_install() { _simorgh_setup; }
+post_upgrade() { _simorgh_setup; }

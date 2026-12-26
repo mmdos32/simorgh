@@ -1,0 +1,99 @@
+name: release iso
+# Manual trigger only. Publishes the already-built ISO from a previous
+# build run to GitHub Releases, split into two parts under the 2 GiB
+# per-file limit, with SHA256 files and a download/join/verify script.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build run id holding the simorgh-iso artifact"
+        required: true
+        default: "51586837264"
+      tag:
+        description: "Release tag"
+        required: true
+        default: "v0.1.0-experimental"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download ISO artifact from the build run
+        uses: actions/download-artifact@v4
+        with:
+          name: simorgh-iso
+          path: out
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify ISO hash and split into two parts
+        run: |
+          ls -lh out
+          ISO="$(ls out/*.iso)"
+          echo "ISO file: $ISO"
+          sha256sum "$ISO"
+          echo "ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613  $ISO" | sha256sum -c -
+          mkdir -p release
+          cp "$ISO" "release/simorgh-2026.12.24-x86_64.iso"
+          cd release
+          split -b 1900M -d simorgh-2026.12.24-x86_64.iso simorgh-2026.12.24-x86_64.iso.part-
+          rm simorgh-2026.12.24-x86_64.iso
+          echo "ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613  simorgh-2026.12.24-x86_64.iso" \
+            > simorgh-2026.12.24-x86_64.iso.sha256
+          sha256sum simorgh-2026.12.24-x86_64.iso.part-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt simorgh-2026.12.24-x86_64.iso.sha256
+          ls -lh
+          # Prove the parts join back to the exact same ISO.
+          cat simorgh-2026.12.24-x86_64.iso.part-00 simorgh-2026.12.24-x86_64.iso.part-01 \
+            > /tmp/joined.iso
+          echo "ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613  /tmp/joined.iso" | sha256sum -c -
+          rm /tmp/joined.iso
+          cp ../scripts/download-simorgh.sh .
+          chmod +x download-simorgh.sh
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > /tmp/notes.md <<'NOTES'
+          # سیمرغ v0.1.0 — نسخه آزمایشی
+
+          اولین ISO سیمرغ؛ ریمستر Arch با KDE Plasma، نصاب Calamares، اسنپ‌شات Btrfs و پشتیبانی فارسی.
+
+          ## وضعیت تست
+          - ✅ در ماشین مجازی بوت، نصب و اجرا شده و تأیید شده است.
+          - ⚠️ روی سخت‌افزار واقعی هنوز تست نشده؛ با احتیاط و روی سیستم آزمایشی استفاده کنید.
+          - فقط UEFI پشتیبانی می‌شود. Secure Boot در این نسخه پشتیبانی نمی‌شود (باید خاموش باشد).
+
+          ## دانلود (دو بخش)
+          چون سقف هر فایل در ریلیز گیت‌هاب ۲ گیگابایت است، ISO به دو بخش تقسیم شده.
+
+          **روش ساده:** اسکریپت `download-simorgh.sh` را دانلود و اجرا کنید؛ هر دو بخش را دانلود می‌کند، به هم می‌چسباند و هش را بررسی می‌کند:
+
+          ```sh
+          chmod +x download-simorgh.sh
+          ./download-simorgh.sh
+          ```
+
+          **روش دستی:** هر دو بخش و فایل هش را دانلود کنید، بعد:
+
+          ```sh
+          cat simorgh-2026.12.24-x86_64.iso.part-00 simorgh-2026.12.24-x86_64.iso.part-01 > simorgh-2026.12.24-x86_64.iso
+          sha256sum -c simorgh-2026.12.24-x86_64.iso.sha256
+          ```
+
+          خروجی بررسی هش باید `OK` باشد. SHA256 فایل نهایی:
+          `ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613`
+          NOTES
+          if gh release view "${{ inputs.tag }}" >/dev/null 2>&1; then
+            gh release upload "${{ inputs.tag }}" release/* --clobber
+            gh release edit "${{ inputs.tag }}" --notes-file /tmp/notes.md --prerelease
+          else
+            gh release create "${{ inputs.tag }}" release/* \
+              --title "Simorgh v0.1.0-experimental" \
+              --notes-file /tmp/notes.md --prerelease
+          fi
+          gh release view "${{ inputs.tag }}" --json url,assets \
+            --jq '.url, (.assets[] | "\(.name) \(.size)")'

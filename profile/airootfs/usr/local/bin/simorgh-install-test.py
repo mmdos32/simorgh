@@ -847,6 +847,16 @@ def verify_common(c, root, grub, fstab):
             bool(re.search(r"^Server\s*=", mirrorlist, re.M)))
     c.check("os-release simorgh logo",
             "LOGO=simorgh-logo" in read_file(root + "/etc/os-release"))
+    c.check("fastfetch installed",
+            os.path.exists(root + "/usr/bin/fastfetch"))
+    c.check("fastfetch simorgh logo config",
+            "simorgh.txt" in read_file(root + "/etc/fastfetch/config.jsonc")
+            and os.path.exists(
+                root + "/usr/share/fastfetch/logos/simorgh.txt"))
+    c.check("simorgh-update kept",
+            os.access(root + "/usr/local/bin/simorgh-update", os.X_OK))
+    c.check("simorgh repo in pacman.conf",
+            "[simorgh]" in read_file(root + "/etc/pacman.conf"))
 
 
 def verify_snapper(c, root, expect=True):

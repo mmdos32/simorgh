@@ -1,0 +1,19 @@
+pkgname=simorgh-keyring
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Simorgh package signing keyring"
+arch=('any')
+url="https://github.com/mmdos32/simorgh"
+license=('MIT')
+install=simorgh-keyring.install
+
+package() {
+  install -dm755 "$pkgdir/usr/share/pacman/keyrings"
+  gpg --dearmor < "$startdir/simorgh.pub.asc" \
+    > "$pkgdir/usr/share/pacman/keyrings/simorgh.gpg"
+  chmod 644 "$pkgdir/usr/share/pacman/keyrings/simorgh.gpg"
+  # Fingerprint of the Simorgh Packages signing key, ultimate trust.
+  echo "7B3E38756D88A221F89855337A4A0EDF0A06B540:4:" \
+    > "$pkgdir/usr/share/pacman/keyrings/simorgh-trusted"
+  : > "$pkgdir/usr/share/pacman/keyrings/simorgh-revoked"
+}

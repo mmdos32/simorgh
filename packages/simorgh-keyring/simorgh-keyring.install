@@ -1,0 +1,8 @@
+post_install() {
+  pacman-key --init >/dev/null 2>&1 || true
+  pacman-key --populate simorgh >/dev/null 2>&1 || true
+}
+
+post_upgrade() {
+  pacman-key --populate simorgh >/dev/null 2>&1 || true
+}

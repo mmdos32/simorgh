@@ -1,0 +1,95 @@
+name: publish package repo
+# Manual trigger only (owner preference). Builds Simorgh's own pacman
+# packages, signs them, tests the in-place update path, and publishes
+# the static repo to the gh-pages branch (GitHub Pages). The same
+# static files can later move to Cloudflare Pages unchanged.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
+          grep -q '^DisableDownloadTimeout' /etc/pacman.conf || sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
+          pacman -Sy --noconfirm --needed archlinux-keyring
+          pacman -S --noconfirm --needed base-devel git sudo cmake ninja \
+            qt6-base qt6-declarative kirigami qqc2-desktop-style gnupg
+          useradd -m builder || true
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chmod 440 /etc/sudoers.d/builder
+      - name: Build Simorgh packages
+        run: ./scripts/build-packages.sh repo/x86_64
+      - name: Sign packages and build repo database
+        env:
+          SIMORGH_SIGNING_KEY: ${{ secrets.SIMORGH_SIGNING_KEY }}
+        run: |
+          test -n "$SIMORGH_SIGNING_KEY" || { echo "signing secret missing"; exit 1; }
+          export GNUPGHOME="$(mktemp -d)"
+          chmod 700 "$GNUPGHOME"
+          printf '%s' "$SIMORGH_SIGNING_KEY" | base64 -d | gpg --batch --import
+          cd repo/x86_64
+          for f in *.pkg.tar.zst; do
+            gpg --batch --yes --detach-sign --no-armor -o "$f.sig" "$f"
+          done
+          repo-add --sign simorgh.db.tar.gz ./*.pkg.tar.zst
+          ls -lh
+      - name: Test update path (old core -> simorgh-update -> new core)
+        run: |
+          # Build an older simorgh-core 0.1.0 and install it first,
+          # like a system installed from the previous ISO.
+          cp -a packages/simorgh-core /tmp/old-core
+          sed -i 's/^pkgver=.*/pkgver=0.1.0/' /tmp/old-core/PKGBUILD
+          chown -R builder:builder /tmp/old-core
+          su builder -c "cd /tmp/old-core && makepkg --noconfirm -f --nodeps"
+          pacman -S --noconfirm --needed fastfetch snapper
+          pacman -U --noconfirm repo/x86_64/simorgh-keyring-*.pkg.tar.zst \
+            /tmp/old-core/simorgh-core-0.1.0-1-any.pkg.tar.zst
+          pacman -Q simorgh-core | tee /tmp/before.txt
+          grep -q 'simorgh-core 0.1.0-1' /tmp/before.txt
+          # Point the [simorgh] repo (added by the core scriptlet) at
+          # the freshly built signed repo, then update in place.
+          sed -i 's#^Server = https://mmdos32.github.io/simorgh/\$arch#Server = file://'"$PWD"'/repo/$arch#' /etc/pacman.conf
+          grep -A2 '^\[simorgh\]' /etc/pacman.conf
+          simorgh-update --noconfirm 2>&1 | tee /tmp/update.log
+          pacman -Q simorgh-core simorgh-keyring | tee /tmp/after.txt
+          grep -q 'simorgh-core 0.2.0-1' /tmp/after.txt
+          fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
+          cat /tmp/fastfetch.txt
+          grep -qi 'simorgh' /tmp/fastfetch.txt
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repo-publish-evidence
+          path: |
+            /tmp/before.txt
+            /tmp/after.txt
+            /tmp/update.log
+            /tmp/fastfetch.txt
+          retention-days: 30
+      - name: Publish repo to gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > repo/index.html <<'HTML'
+          <!doctype html><title>Simorgh package repo</title>
+          <h1>Simorgh package repo</h1>
+          <p>Pacman repository for Simorgh's own packages.
+          See <a href="https://github.com/mmdos32/simorgh">github.com/mmdos32/simorgh</a>.</p>
+          HTML
+          cd repo
+          git init -q -b gh-pages
+          git config user.name "Mohammad Fathian"
+          git config user.email "m.fathian06@gmail.com"
+          git add -A
+          git commit -qm "publish simorgh package repo"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/mmdos32/simorgh.git" HEAD:gh-pages

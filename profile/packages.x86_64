@@ -1,4 +1,4 @@
-# Simorgh Phase 6: KDE Plasma live desktop, minimal apps, Calamares
+# Simorgh: KDE Plasma live desktop, minimal apps, Calamares
 # installer, Snapper snapshot stack, Alborz Dawn branding, Welcome app.
 # NOT included on purpose: gwenview, spectacle, discover (Welcome-optional
 # later), proprietary NVIDIA (post-install via Welcome).
@@ -52,13 +52,16 @@ base-devel
 bluez
 bluez-utils
 paru
-# --- Welcome app (Phase 6, built in CI from welcome/) ---
+# --- Simorgh packages (built in CI from packages/) ---
+simorgh-keyring
+simorgh-core
 simorgh-welcome
+fastfetch
 kirigami
 qqc2-desktop-style
-# --- Boot splash (Phase 5 branding) ---
+# --- Boot splash ---
 plymouth
-# --- Snapper snapshot stack (Phase 4, all official extra) ---
+# --- Snapper snapshot stack ---
 snapper
 snap-pac
 grub-btrfs

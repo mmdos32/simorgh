@@ -2,9 +2,9 @@
 # Build AUR packages (paru, vazirmatn-fonts, ckbcomp, calamares) as a
 # non-root user into localrepo/ (build-time only repo; installed systems
 # never see it). All four are AUR-only on Arch. Also builds the
-# in-repo simorgh-welcome package (Phase 6, welcome/) the same way;
-# it is rebuilt every run so source changes are never masked by the
-# localrepo cache.
+# in-repo Simorgh packages (packages/: keyring, core, welcome)
+# the same way; they are rebuilt every run so source changes are
+# never masked by the localrepo cache.
 # Run on Arch / in the CI container.
 # Env: SNAPSHOT=YYYY/MM/DD pins the Arch snapshot mirror for build deps.
 set -euo pipefail
@@ -49,19 +49,8 @@ else
     done
   done
 fi
-echo "=== building simorgh-welcome from welcome/"
-rm -f localrepo/simorgh-welcome-*.pkg.tar.zst
-rm -rf /tmp/simorgh-welcome-build
-cp -a welcome /tmp/simorgh-welcome-build
-chown -R builder:builder /tmp/simorgh-welcome-build
-su builder -c "
-  set -euo pipefail
-  cd /tmp/simorgh-welcome-build
-  makepkg --noconfirm -f --nodeps
-"
-for f in /tmp/simorgh-welcome-build/*.pkg.tar.zst; do
-  case "$f" in *-debug-*) ;; *) cp "$f" localrepo/ ;; esac
-done
+rm -f localrepo/simorgh-*.pkg.tar.zst
+./scripts/build-packages.sh localrepo
 cd localrepo
 repo-add simorgh-local.db.tar.gz ./*.pkg.tar.zst
 ls -lh

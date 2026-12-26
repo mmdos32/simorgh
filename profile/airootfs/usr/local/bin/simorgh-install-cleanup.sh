@@ -147,6 +147,7 @@ fi
 # Pacman keyring for the installed system (rolling updates from Arch repos)
 pacman-key --init
 pacman-key --populate archlinux
+pacman-key --populate simorgh || true
 
 # GRUB theme (Phase 5): shipped under /usr/share because airootfs /boot
 # does not survive unpackfs; copy onto the /boot partition before the

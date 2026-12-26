@@ -1,0 +1,36 @@
+// Simorgh default fastfetch config: three-feather wing logo in
+// Alborz Dawn amber. Users can override in ~/.config/fastfetch/.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "source": "/usr/share/fastfetch/logos/simorgh.txt",
+    "type": "file",
+    "color": {
+      "1": "#FBBF24",
+      "2": "#F59E0B",
+      "3": "#D97706"
+    },
+    "padding": { "top": 1, "right": 3 }
+  },
+  "display": {
+    "color": { "keys": "#F59E0B", "title": "#F59E0B" },
+    "separator": "  "
+  },
+  "modules": [
+    "title",
+    "separator",
+    "os",
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "de",
+    "wm",
+    "terminal",
+    "cpu",
+    "memory",
+    "separator",
+    "colors"
+  ]
+}

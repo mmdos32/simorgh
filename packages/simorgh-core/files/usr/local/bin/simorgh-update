@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Update Simorgh in place: snapshot first (when Snapper is set up),
+# then a full pacman upgrade. Arch packages and Simorgh's own
+# packages (simorgh-core, simorgh-welcome, simorgh-keyring) update
+# together from their repos; no ISO download needed.
+set -euo pipefail
+if [ "$(id -u)" -ne 0 ]; then
+  exec sudo "$0" "$@"
+fi
+if command -v snapper >/dev/null 2>&1 && snapper -c root list >/dev/null 2>&1; then
+  echo "simorgh-update: creating a pre-update snapshot"
+  snapper -c root create --type pre --cleanup-algorithm number \
+    --description "before simorgh-update $(date +%Y-%m-%d-%H%M)" \
+    || echo "simorgh-update: WARNING snapshot failed, continuing" >&2
+else
+  echo "simorgh-update: no Snapper root config found, skipping snapshot"
+fi
+pacman -Syu "$@"
+echo "simorgh-update: done"
+if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
+  echo "simorgh-update: the kernel was updated, reboot when ready"
+fi
