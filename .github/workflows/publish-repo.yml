@@ -51,6 +51,7 @@ jobs:
           chown -R builder:builder /tmp/old-core
           su builder -c "cd /tmp/old-core && makepkg --noconfirm -f --nodeps"
           pacman -S --noconfirm --needed fastfetch snapper
+          pacman-key --init
           pacman-key --add packages/simorgh-keyring/simorgh.pub.asc
           pacman-key --lsign-key 7B3E38756D88A221F89855337A4A0EDF0A06B540
           pacman -U --noconfirm repo/x86_64/simorgh-keyring-*.pkg.tar.zst \
