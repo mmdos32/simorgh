@@ -46,6 +46,9 @@ simorgh-update
 نصب قدیمی‌تر از v0.2 داری؟ یک بار ریپوی سیمرغ را فعال کن:
 
 ```sh
+curl -LO https://raw.githubusercontent.com/mmdos32/simorgh/main/packages/simorgh-keyring/simorgh.pub.asc
+sudo pacman-key --add simorgh.pub.asc
+sudo pacman-key --lsign-key 7B3E38756D88A221F89855337A4A0EDF0A06B540
 curl -LO https://mmdos32.github.io/simorgh/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst
 sudo pacman -U simorgh-keyring-0.2.0-1-any.pkg.tar.zst
 printf '\n[simorgh]\nSigLevel = Required\nServer = https://mmdos32.github.io/simorgh/$arch\n' | sudo tee -a /etc/pacman.conf
