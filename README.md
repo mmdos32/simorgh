@@ -50,9 +50,9 @@ curl -LO https://raw.githubusercontent.com/mmdos32/simorgh/main/packages/simorgh
 sudo pacman-key --init
 sudo pacman-key --add simorgh.pub.asc
 sudo pacman-key --lsign-key 7B3E38756D88A221F89855337A4A0EDF0A06B540
-curl -LO https://mmdos32.github.io/simorgh/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst
+curl -LO https://simorgh-8xe.pages.dev/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst
 sudo pacman -U simorgh-keyring-0.2.0-1-any.pkg.tar.zst
-printf '\n[simorgh]\nSigLevel = Required\nServer = https://mmdos32.github.io/simorgh/$arch\n' | sudo tee -a /etc/pacman.conf
+printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Syu simorgh-core simorgh-welcome
 ```
 

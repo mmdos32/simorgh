@@ -1,8 +1,11 @@
 name: publish package repo
 # Manual trigger only (owner preference). Builds Simorgh's own pacman
 # packages, signs them, tests the in-place update path, and publishes
-# the static repo to the gh-pages branch (GitHub Pages). The same
-# static files can later move to Cloudflare Pages unchanged.
+# the static repo to Cloudflare Pages (primary, reachable in Iran
+# without a VPN: https://simorgh-8xe.pages.dev) and to the gh-pages
+# branch (GitHub Pages mirror). Cloudflare deploy needs the
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets; without
+# them that step warns and skips, GitHub Pages still publishes.
 on:
   workflow_dispatch:
 permissions:
@@ -58,13 +61,16 @@ jobs:
             /tmp/old-core/simorgh-core-0.1.0-1-any.pkg.tar.zst
           pacman -Q simorgh-core | tee /tmp/before.txt
           grep -q 'simorgh-core 0.1.0-1' /tmp/before.txt
+          # The core scriptlet must point at Cloudflare first.
+          grep -q 'Server = https://simorgh-8xe.pages.dev/$arch' /etc/pacman.conf
           # Point the [simorgh] repo (added by the core scriptlet) at
           # the freshly built signed repo, then update in place.
-          sed -i 's#^Server = https://mmdos32.github.io/simorgh/\$arch#Server = file://'"$PWD"'/repo/$arch#' /etc/pacman.conf
+          sed -i 's#^Server = https://simorgh-8xe.pages.dev/\$arch#Server = file://'"$PWD"'/repo/$arch#' /etc/pacman.conf
+          sed -i '/^Server = https:\/\/mmdos32.github.io\/simorgh\/\$arch$/d' /etc/pacman.conf
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           simorgh-update --noconfirm 2>&1 | tee /tmp/update.log
           pacman -Q simorgh-core simorgh-keyring | tee /tmp/after.txt
-          grep -q 'simorgh-core 0.2.0-1' /tmp/after.txt
+          grep -q 'simorgh-core 0.2.0-2' /tmp/after.txt
           fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
           cat /tmp/fastfetch.txt
           grep -qi 'simorgh' /tmp/fastfetch.txt
@@ -79,6 +85,26 @@ jobs:
             /tmp/update.log
             /tmp/fastfetch.txt
           retention-days: 30
+      - name: Publish repo to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # pacman asks for simorgh.db; static hosts need real files.
+          cp repo/x86_64/simorgh.db.tar.gz repo/x86_64/simorgh.db
+          cp repo/x86_64/simorgh.db.tar.gz.sig repo/x86_64/simorgh.db.sig
+          cat > repo/index.html <<'HTML'
+          <!doctype html><title>Simorgh package repo</title>
+          <h1>Simorgh package repo</h1>
+          <p>Pacman repository for Simorgh's own packages.
+          See <a href="https://github.com/mmdos32/simorgh">github.com/mmdos32/simorgh</a>.</p>
+          HTML
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID secrets missing; Cloudflare Pages deploy skipped"
+            exit 0
+          fi
+          npm install -g wrangler@4
+          wrangler pages deploy repo --project-name simorgh --branch main
       - name: Publish repo to gh-pages branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -96,3 +122,11 @@ jobs:
           git add -A
           git commit -qm "publish simorgh package repo"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/mmdos32/simorgh.git" HEAD:gh-pages
+      - name: Verify Cloudflare repo serves signed database
+        run: |
+          curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db -o /tmp/cf-simorgh.db
+          curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db.sig -o /tmp/cf-simorgh.db.sig
+          export GNUPGHOME="$(mktemp -d)"; chmod 700 "$GNUPGHOME"
+          gpg --batch --import packages/simorgh-keyring/simorgh.pub.asc
+          gpg --batch --verify /tmp/cf-simorgh.db.sig /tmp/cf-simorgh.db
+          tar -tzf /tmp/cf-simorgh.db
