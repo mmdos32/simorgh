@@ -50,7 +50,7 @@ jobs:
           # Build an older simorgh-core 0.1.0 and install it first,
           # like a system installed from the previous ISO.
           cp -a packages/simorgh-core /tmp/old-core
-          sed -i 's/^pkgver=.*/pkgver=0.1.0/' /tmp/old-core/PKGBUILD
+          sed -i 's/^pkgver=.*/pkgver=0.1.0/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
           chown -R builder:builder /tmp/old-core
           su builder -c "cd /tmp/old-core && makepkg --noconfirm -f --nodeps"
           pacman -S --noconfirm --needed fastfetch snapper
