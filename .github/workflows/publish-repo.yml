@@ -91,8 +91,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           # pacman asks for simorgh.db; static hosts need real files.
-          cp repo/x86_64/simorgh.db.tar.gz repo/x86_64/simorgh.db
-          cp repo/x86_64/simorgh.db.tar.gz.sig repo/x86_64/simorgh.db.sig
+          cp --remove-destination repo/x86_64/simorgh.db.tar.gz repo/x86_64/simorgh.db
+          cp --remove-destination repo/x86_64/simorgh.db.tar.gz.sig repo/x86_64/simorgh.db.sig
           cat > repo/index.html <<'HTML'
           <!doctype html><title>Simorgh package repo</title>
           <h1>Simorgh package repo</h1>
