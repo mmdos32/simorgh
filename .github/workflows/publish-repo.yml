@@ -130,3 +130,8 @@ jobs:
           gpg --batch --import packages/simorgh-keyring/simorgh.pub.asc
           gpg --batch --verify /tmp/cf-simorgh.db.sig /tmp/cf-simorgh.db
           tar -tzf /tmp/cf-simorgh.db
+          # Prove pacman can install simorgh-core from Cloudflare.
+          sed -i 's#^Server = file://.*#Server = https://simorgh-8xe.pages.dev/$arch#' /etc/pacman.conf
+          grep -A2 '^\[simorgh\]' /etc/pacman.conf
+          pacman -Sy --noconfirm simorgh-core
+          pacman -Q simorgh-core
