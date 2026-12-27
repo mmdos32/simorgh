@@ -4,7 +4,7 @@
 # cannot fire on the installer's own package-removal transaction
 # (no Snapper config exists yet at that point, so they no-op).
 #
-# Sets up the Phase 4 snapshot stack on the installed system:
+# Sets up the snapshot stack on the installed system:
 #   - Snapper "root" config on @, snapshots stored in the existing
 #     @snapshots subvolume mounted at /.snapshots
 #   - snap-pac pre/post snapshots around pacman transactions
@@ -41,7 +41,7 @@ btrfs subvolume delete /.snapshots
 mkdir -p /.snapshots
 mount /.snapshots
 # 755 (not snapper's 750): Simorgh Welcome lists snapshots as the
-# normal user; with 750 it sees an empty list (pre-release test).
+# normal user; with 750 it sees an empty list.
 chmod 755 /.snapshots
 
 # Retention: timeline snapshots are cheap (copy-on-write) and protect

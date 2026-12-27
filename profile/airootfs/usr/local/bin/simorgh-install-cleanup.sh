@@ -2,7 +2,7 @@
 # Runs INSIDE the target chroot during Calamares exec (shellprocess@cleanup),
 # after unpackfs and before users/displaymanager/initcpiocfg.
 # Removes every live-only bit so the installed system is a clean Simorgh:
-# live user + autologin + passwordless sudo, evidence service, installer
+# live user + autologin + passwordless sudo, boot test service, installer
 # icon/launcher/config, archiso initramfs preset. Keeps paru, fonts,
 # keyboard config (skel kxkbrc) and the minimal apps.
 set -euo pipefail
@@ -20,9 +20,9 @@ rm -f /etc/sudoers.d/simorgh
 # tmpfs overlay.
 
 # Evidence + install-test tooling
-rm -f /etc/systemd/system/simorgh-evidence.service
-rm -f /etc/systemd/system/graphical.target.wants/simorgh-evidence.service
-rm -f /usr/local/bin/simorgh-evidence.sh
+rm -f /etc/systemd/system/simorgh-boot-test.service
+rm -f /etc/systemd/system/graphical.target.wants/simorgh-boot-test.service
+rm -f /usr/local/bin/simorgh-boot-test.sh
 rm -f /usr/local/bin/simorgh-install-test.py
 
 # Installer launcher, icons, config (calamares package itself is removed
@@ -65,7 +65,6 @@ done
 # when KPMCore reports the fs type as "Btrfs" (capital B, kpmcore 26),
 # misses the @swap mount for swapfile installs (so /swap/swapfile
 # never activates), and misses the swap-partition entry entirely
-# (both caught by the swap pre-release scenario tests 2026-12-24).
 # Subvolumes/partitions exist and were mounted during install; make
 # fstab match. Only touches entries that are missing, so manual
 # layouts with separate partitions keep their own fstab lines.
@@ -149,7 +148,7 @@ pacman-key --init
 pacman-key --populate archlinux
 pacman-key --populate simorgh || true
 
-# GRUB theme (Phase 5): shipped under /usr/share because airootfs /boot
+# GRUB theme: shipped under /usr/share because airootfs /boot
 # does not survive unpackfs; copy onto the /boot partition before the
 # bootloader module runs grub-mkconfig (00_header only emits the theme
 # if the file exists). GRUB_THEME is set by grubcfg.conf.

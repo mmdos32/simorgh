@@ -9,7 +9,7 @@
 #      console (tests/serial-scenario.py). Welcome runs two boots
 #      (GUI e2e + rollback, then verify). LUKS passphrase is typed
 #      via sendkey when the unlock prompt appears.
-# Evidence lands in evidence-prerelease-<scenario>/.
+# Logs land in test-output/<scenario>/.
 # Virtual disks only, never physical.
 # Usage: ./tests/test-scenario.sh out/simorgh-*.iso <scenario> [timeout]
 set -uo pipefail
@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."
 ISO="${1:?usage: test-scenario.sh <iso> <scenario> [timeout]}"
 SCENARIO="${2:?usage: test-scenario.sh <iso> <scenario> [timeout]}"
 TIMEOUT="${3:-2700}"
-EV="evidence-prerelease-$SCENARIO"
+EV="test-output/$SCENARIO"
 mkdir -p "$EV"
 rm -f "$EV"/serial-*.log "$EV"/*.ppm "$EV"/*.png "$EV"/monitor.sock \
       "$EV"/serial.sock "$EV"/disk.raw "$EV"/vmlinuz "$EV"/initrd.img \

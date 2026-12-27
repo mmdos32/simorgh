@@ -2,48 +2,49 @@
   <img src="packages/simorgh-core/files/usr/share/pixmaps/simorgh-logo.svg" width="140" alt="Simorgh logo">
 </p>
 
-<h1 align="center">سیمرغ — Simorgh</h1>
+<h1 align="center">Simorgh</h1>
 
-<p align="center"><b>Arch Linux، آمادهٔ استفاده. KDE Plasma، فارسی از اول، بدون اضافه‌کاری.</b></p>
+<p align="center"><b>Arch Linux, ready to use. KDE Plasma, Persian from the start, nothing extra.</b></p>
 
 <p align="center">
   <img src="packages/simorgh-core/files/usr/share/plasma/look-and-feel/org.simorgh.dawn/contents/previews/preview.png" width="720" alt="Simorgh desktop">
 </p>
 
-سیمرغ یک ریمستر Arch است، نه یک توزیع جدا: مخزن‌های رسمی Arch،
-pacman واقعی، بدون تله‌متری. Plasma روی Wayland، نصاب Calamares،
-Btrfs با اسنپ‌شات Snapper، فونت وزیرمتن و کیبورد فارسی/انگلیسی با
-Alt+Shift. فقط چیزهایی که لازم‌اند: Firefox، Dolphin، Konsole،
-Kate، Ark، paru. بقیه را خودت انتخاب می‌کنی، از اپ Welcome.
+Simorgh is an Arch remaster, not another distribution: official Arch
+repos, real pacman, no telemetry. Plasma on Wayland, the Calamares
+installer, Btrfs with Snapper snapshots, the Vazirmatn font, and
+Persian/English keyboards on Alt+Shift. Only what you need is
+preinstalled: Firefox, Dolphin, Konsole, Kate, Ark, paru. Everything
+else is your choice, from the Welcome app.
 
-## دانلود و نصب
+## Download and install
 
-ISO از [Releases](https://github.com/mmdos32/simorgh/releases) دانلود
-می‌شود. چون سقف هر فایل ریلیز گیت‌هاب ۲ گیگابایت است، ISO در دو بخش
-منتشر شده؛ نگران نباش، یا اسکریپت `download-simorgh.sh` در همان ریلیز
-را اجرا کن تا هر دو بخش را دانلود کند، بچسباند و هش را بررسی کند، یا
-دستی:
+Grab the ISO from
+[Releases](https://github.com/mmdos32/simorgh/releases). GitHub caps
+release files at 2 GB, so the ISO ships in two parts. No drama: run
+the `download-simorgh.sh` script from the release and it downloads
+both parts, joins them, and checks the hash. Or do it by hand:
 
 ```sh
 cat simorgh-2026.12.24-x86_64.iso.part-00 simorgh-2026.12.24-x86_64.iso.part-01 > simorgh-2026.12.24-x86_64.iso
 sha256sum -c simorgh-2026.12.24-x86_64.iso.sha256
 ```
 
-بعد روی فلش بنویس، با UEFI بوت کن و «Install Simorgh» را بزن.
-فقط UEFI؛ Secure Boot باید خاموش باشد. درایور NVIDIA بعد از نصب از
-Welcome نصب می‌شود.
+Write it to a USB stick, boot with UEFI, and hit "Install Simorgh".
+UEFI only; Secure Boot must be off. The NVIDIA driver installs after
+setup, from Welcome.
 
-## آپدیت
+## Update
 
 ```sh
 simorgh-update
 ```
 
-همین. اول اسنپ‌شات گرفته می‌شود، بعد Arch و خود سیمرغ با pacman
-آپدیت می‌شوند. ISO تازه لازم نیست. برگشت هم با
-`sudo simorgh-rollback <شماره>`.
+That's it. A snapshot is taken first, then Arch and Simorgh update
+through pacman. No new ISO needed. Roll back with
+`sudo simorgh-rollback <number>`.
 
-نصب قدیمی‌تر از v0.2 داری؟ یک بار ریپوی سیمرغ را فعال کن:
+On an install older than v0.2? Enable the Simorgh repo once:
 
 ```sh
 curl -LO https://raw.githubusercontent.com/mmdos32/simorgh/main/packages/simorgh-keyring/simorgh.pub.asc
@@ -56,12 +57,12 @@ printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh-8xe.pages.dev
 sudo pacman -Syu simorgh-core simorgh-welcome
 ```
 
-## ساخت
+## Build
 
-ورک‌فلوی **build iso** در تب Actions؛ دستی اجرا می‌شود، ISO در
-QEMU بوت و روی دیسک مجازی نصب آزمایشی می‌شود. روی Arch محلی:
-`./scripts/build-aur.sh && ./build.sh`
+Run the **build iso** workflow from the Actions tab; it builds the
+ISO, boots it in QEMU, and test-installs it on a virtual disk. On a
+local Arch system: `./scripts/build-aur.sh && ./build.sh`
 
-## لایسنس
+## License
 
 MIT

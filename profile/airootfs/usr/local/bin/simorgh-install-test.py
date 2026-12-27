@@ -9,10 +9,10 @@ existing erase test always did (test user; erase choice for erase-like
 scenarios), launches the real Calamares GUI on the live Plasma session,
 and drives it through the AT-SPI accessibility tree. Then it verifies
 the installed disk and powers off. Markers go to stdout, which the
-evidence service forwards to the serial console via /dev/kmsg.
+boot test service forwards to the serial console via /dev/kmsg.
 
-Scenarios (pre-release test hardening, 2026-12-24):
-  erase / 1       erase-disk regression (original Phase 3-6 test)
+Scenarios:
+  erase / 1       erase-disk regression
   welcome         erase-disk; Welcome e2e runs later on installed boot
   alongside       dual boot next to a pre-created "other OS" partition
   replace         replace a pre-created partition, keep a data partition
@@ -466,7 +466,7 @@ def act_partition(items):
         time.sleep(3)
         return ok
     # Erase-like scenarios: explicitly click the Erase radio
-    # (preseeding alone left Calamares on ext4 in Phase 3).
+    # (preseeding alone left Calamares on ext4).
     click_named(items, [r"^Erase disk", r"پاک کردن دیسک"], "erase radio")
     time.sleep(3)
     if SCENARIO == "luks":
@@ -871,7 +871,7 @@ def verify_snapper(c, root, expect=True):
 
 
 def verify_scenario():
-    """Generalized verification for pre-release scenarios."""
+    """Generalized verification for install scenarios."""
     c = Checker()
     log("lsblk:\n" + run(["lsblk", "-f", "/dev/vda"]).stdout)
     parts = lsblk_parts()
@@ -1094,7 +1094,7 @@ def verify():
     check("grub linux entry", "vmlinuz-linux" in grub)
     check("grub lts entry", "vmlinuz-linux-lts" in grub)
     check("no autologin", not os.path.exists(root + "/etc/sddm.conf.d/autologin.conf"))
-    check("no evidence service", not os.path.exists(root + "/etc/systemd/system/simorgh-evidence.service"))
+    check("no boot test service", not os.path.exists(root + "/etc/systemd/system/simorgh-boot-test.service"))
     check("no calamares config", not os.path.exists(root + "/etc/calamares"))
     check("no calamares binary", not os.path.exists(root + "/usr/bin/calamares"))
     check("paru kept", os.path.exists(root + "/usr/bin/paru"))
@@ -1105,7 +1105,7 @@ def verify():
     except OSError:
         pass
     check("keyboard us,ir alt+shift", "us,ir" in kxk and "alt_shift" in kxk)
-    # Phase 4 snapshot stack
+    # snapshot stack
     snapcfg = read("/etc/snapper/configs/root")
     log("snapper config:\n" + snapcfg)
     check("snapper root config", 'SUBVOLUME="/"' in snapcfg)
@@ -1136,7 +1136,7 @@ def verify():
     check("snapper setup removed", not os.path.exists(
         root + "/usr/local/bin/simorgh-snapper-setup.sh"))
     check("overlayfs hook", "grub-btrfs-overlayfs" in read("/etc/mkinitcpio.conf"))
-    # Phase 5 branding (Alborz Dawn + three-feather wing)
+    # branding (Alborz Dawn + three-feather wing)
     check("os-release simorgh logo", "LOGO=simorgh-logo" in read("/etc/os-release"))
     check("wallpaper installed", os.path.exists(
         root + "/usr/share/wallpapers/SimorghAlborzDawn/contents/images/1920x1080.jpg"))

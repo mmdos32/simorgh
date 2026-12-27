@@ -2,7 +2,7 @@
 """Drive an installed Simorgh system over serial for scenario tests.
 
 Usage: serial-scenario.py <serial.sock> <scenario> <transcript>
-       <evidence-dir> [welcome-drive.py path]
+       <output-dir> [welcome-drive.py path]
 Stages: for most scenarios a single boot verification; welcome runs
 W1 (GUI e2e + rollback) then W2 (verify after reboot) — the harness
 boots the disk twice and passes scenario welcome-w1 / welcome-w2.

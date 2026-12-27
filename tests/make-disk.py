@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pre-create virtual test disks for pre-release install scenarios.
+"""Pre-create virtual test disks for install scenarios.
 
 Runs on the CI host (Arch container). Builds partition images as
 plain files, formats + populates them without loop mounts

@@ -1,10 +1,10 @@
 [Unit]
-Description=Simorgh live desktop boot evidence (serial console)
+Description=Simorgh live desktop boot test logs (serial console)
 After=sddm.service graphical.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/simorgh-evidence.sh
+ExecStart=/usr/local/bin/simorgh-boot-test.sh
 TimeoutStartSec=3600
 
 [Install]

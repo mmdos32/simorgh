@@ -9,14 +9,14 @@
 #   2. Boot the installed disk alone (ISO detached, same OVMF vars),
 #      wait for SDDM on the serial console, screenshot the login screen,
 #      type the test user's password, screenshot the desktop.
-# Evidence (serial logs + screenshots) lands in evidence-install/.
+# Serial logs and screenshots land in test-output/install/.
 # Virtual disks only, never physical.
 # Usage: ./tests/test-install.sh out/simorgh-*.iso [install_timeout_seconds]
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ISO="${1:?usage: test-install.sh <iso> [timeout]}"
 TIMEOUT="${2:-2700}"
-EV=evidence-install
+EV=test-output/install
 mkdir -p "$EV"
 rm -f "$EV"/serial-install.log "$EV"/serial-installed.log "$EV"/*.ppm "$EV"/*.png \
       "$EV"/monitor.sock "$EV"/disk.raw "$EV"/vmlinuz "$EV"/initrd.img \
@@ -50,9 +50,9 @@ screenshot() { # $1 = basename
   python3 - "$1" <<'PY' || true
 import socket, sys, time
 s = socket.socket(socket.AF_UNIX)
-s.settimeout(10); s.connect("evidence-install/monitor.sock")
+s.settimeout(10); s.connect("test-output/install/monitor.sock")
 s.recv(4096)
-s.sendall(f"screendump evidence-install/{sys.argv[1]}.ppm\n".encode())
+s.sendall(f"screendump test-output/install/{sys.argv[1]}.ppm\n".encode())
 time.sleep(2)
 PY
   [ -f "$EV/$1.ppm" ] && python3 scripts/ppm2png.py "$EV/$1.ppm" "$EV/$1.png" || true
@@ -61,7 +61,7 @@ sendkey() { # keys like: s i m o r g h 1 ret
   python3 - "$@" <<'PY' || true
 import socket, sys, time
 s = socket.socket(socket.AF_UNIX)
-s.settimeout(10); s.connect("evidence-install/monitor.sock")
+s.settimeout(10); s.connect("test-output/install/monitor.sock")
 s.recv(4096)
 for k in sys.argv[1:]:
     s.sendall(f"sendkey {k}\n".encode()); time.sleep(0.25)
@@ -93,9 +93,8 @@ while [ $SECONDS -lt $deadline ]; do
   if [ $shot_cal -eq 0 ] && [ $SECONDS -gt 100 ]; then
     screenshot calamares; shot_cal=1
   fi
-  # Sidebar evidence: grab the installer as soon as its first page
-  # is up, while the full step list is on screen (Phase 6 fix for
-  # the black/unreadable sidebar reported 2026-12-23).
+  # Sidebar screenshot: grab the installer as soon as its first page
+  # is up, while the full step list is on screen.
   if [ $shot_sidebar -eq 0 ] && grep -aq 'page buttons' "$EV/serial-install.log" 2>/dev/null; then
     sleep 3; screenshot calamares-sidebar; shot_sidebar=1
   fi
@@ -120,7 +119,7 @@ if [ $ok -ne 1 ]; then
 fi
 echo "INSTALL TEST PHASE 1 PASSED"
 
-# Phases 2-5 (Phase 4 rollback test): boot the installed disk alone
+# Rollback test: boot the installed disk alone
 # (ISO detached) four times, driving it over the serial console with
 # tests/serial-drive.py -- the same path a user takes:
 #   A normal boot: snapshot stack checks, markers, snapper snapshot,
@@ -185,7 +184,7 @@ boot_installed() { # $1 stage letter, $2 screenshot basename or ""
       sleep 45
       screenshot rolledback-desktop
       # Welcome autostarts on first login of the installed system;
-      # give it a moment and capture it as Phase 6 evidence.
+      # give it a moment and capture a screenshot.
       sleep 10
       screenshot welcome
       touch "$EV/stage-d-done"

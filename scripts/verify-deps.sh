@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Verify the Calamares dependency checklist (installer/DEPENDENCIES.md)
-# inside the built airootfs before the ISO is uploaded. The previous
-# Simorgh ISO died at unpackfs over a missing rsync — never again.
+# Check that every installer dependency is present in the built
+# airootfs before the ISO is uploaded. A missing rsync once killed
+# the install at unpackfs; never again.
 # Usage: ./scripts/verify-deps.sh [work_dir]
 set -euo pipefail
 cd "$(dirname "$0")/.."

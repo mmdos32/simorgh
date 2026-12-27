@@ -15,7 +15,7 @@ Stages (tests/test-install.sh boots the installed disk between them):
 This is the exact path a user would take: GRUB snapshots submenu ->
 log in -> sudo simorgh-rollback <n> -> reboot. Login is tester /
 simorgh1 (created by the install test). Transcript goes to a file
-for evidence; markers SIMORGH_RB_* go to stdout for the CI log.
+for the log; markers SIMORGH_RB_* go to stdout for the CI log.
 """
 import os
 import re
@@ -262,7 +262,7 @@ def stage_c(s):
 
 
 def stage_d(s):
-    # Phase 6 Welcome: binary, launcher, first-login autostart in the
+    # Welcome: binary, launcher, first-login autostart in the
     # created user's home, and an offscreen launch proving the QML
     # loads (timeout kills a healthy GUI event loop -> rc 124).
     s.run("test -x /usr/bin/simorgh-welcome && echo welcome-bin-ok",

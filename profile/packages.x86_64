@@ -4,7 +4,7 @@
 # later), proprietary NVIDIA (post-install via Welcome).
 # Calamares + ckbcomp + paru + vazirmatn-fonts are built from AUR in CI
 # into the local build repo (scripts/build-aur.sh). The installer block
-# below is the explicit dependency checklist — see installer/DEPENDENCIES.md.
+# below lists every installer dependency explicitly.
 base
 linux
 linux-lts
@@ -66,7 +66,7 @@ snapper
 snap-pac
 grub-btrfs
 inotify-tools
-# --- Calamares installer + full runtime dependency checklist ---
+# --- Calamares installer + runtime dependencies ---
 calamares
 ckbcomp
 kpmcore

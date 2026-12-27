@@ -1,5 +1,5 @@
 name: build iso
-# Manual trigger only (owner preference).
+# Manual trigger only.
 on:
   workflow_dispatch:
     inputs:
@@ -46,7 +46,7 @@ jobs:
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
         run: ./build.sh
-      - name: Verify Calamares dependency checklist in airootfs
+      - name: Verify installer dependencies in airootfs
         run: ./scripts/verify-deps.sh work
       - name: Upload ISO
         uses: actions/upload-artifact@v4
@@ -80,16 +80,16 @@ jobs:
           pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga edk2-ovmf python
       - name: UEFI boot test (QEMU + OVMF, Plasma desktop)
         run: ./test.sh out/*.iso 600
-      - name: Upload boot evidence
+      - name: Upload boot test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: boot-evidence
+          name: boot-test-logs
           path: |
-            evidence/serial.log
-            evidence/screen.png
-            evidence/grub-live.png
-            evidence/splash-live.png
+            test-output/boot/serial.log
+            test-output/boot/screen.png
+            test-output/boot/grub-live.png
+            test-output/boot/splash-live.png
             out/sha256sums.txt
           retention-days: 30
   install-test:
@@ -115,25 +115,25 @@ jobs:
           pacman -S --noconfirm --needed qemu-base qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga edk2-ovmf python libarchive util-linux
       - name: Calamares install + Snapper rollback test (virtual disk)
         run: ./tests/test-install.sh out/*.iso 2700
-      - name: Upload install evidence
+      - name: Upload install test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: install-evidence
+          name: install-test-logs
           path: |
-            evidence-install/serial-install.log
-            evidence-install/serial-rollback-*.log
-            evidence-install/rollback-transcript-*.log
-            evidence-install/install-progress.png
-            evidence-install/calamares.png
-            evidence-install/calamares-sidebar.png
-            evidence-install/welcome.png
-            evidence-install/install-final.png
-            evidence-install/installed-login.png
-            evidence-install/grub-menu.png
-            evidence-install/grub-snapshot-menu.png
-            evidence-install/snapshot-login.png
-            evidence-install/rolledback-login.png
-            evidence-install/rolledback-desktop.png
+            test-output/install/serial-install.log
+            test-output/install/serial-rollback-*.log
+            test-output/install/rollback-transcript-*.log
+            test-output/install/install-progress.png
+            test-output/install/calamares.png
+            test-output/install/calamares-sidebar.png
+            test-output/install/welcome.png
+            test-output/install/install-final.png
+            test-output/install/installed-login.png
+            test-output/install/grub-menu.png
+            test-output/install/grub-snapshot-menu.png
+            test-output/install/snapshot-login.png
+            test-output/install/rolledback-login.png
+            test-output/install/rolledback-desktop.png
             out/sha256sums.txt
           retention-days: 30

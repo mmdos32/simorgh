@@ -58,33 +58,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > /tmp/notes.md <<'NOTES'
-          # سیمرغ v0.1.0 — نسخه آزمایشی
+          # Simorgh v0.1.0 — experimental
 
-          اولین ISO سیمرغ؛ ریمستر Arch با KDE Plasma، نصاب Calamares، اسنپ‌شات Btrfs و پشتیبانی فارسی.
+          The first Simorgh ISO: an Arch remaster with KDE Plasma, the
+          Calamares installer, Btrfs snapshots, and Persian support.
 
-          ## وضعیت تست
-          - ✅ در ماشین مجازی بوت، نصب و اجرا شده و تأیید شده است.
-          - ⚠️ روی سخت‌افزار واقعی هنوز تست نشده؛ با احتیاط و روی سیستم آزمایشی استفاده کنید.
-          - فقط UEFI پشتیبانی می‌شود. Secure Boot در این نسخه پشتیبانی نمی‌شود (باید خاموش باشد).
+          ## Status
+          - ✅ Boots, installs, and runs in a virtual machine.
+          - ⚠️ Not tested on real hardware yet; use with care, on a test system.
+          - UEFI only. Secure Boot is not supported in this release (turn it off).
 
-          ## دانلود (دو بخش)
-          چون سقف هر فایل در ریلیز گیت‌هاب ۲ گیگابایت است، ISO به دو بخش تقسیم شده.
+          ## Download (two parts)
+          GitHub caps release files at 2 GB, so the ISO ships in two parts.
 
-          **روش ساده:** اسکریپت `download-simorgh.sh` را دانلود و اجرا کنید؛ هر دو بخش را دانلود می‌کند، به هم می‌چسباند و هش را بررسی می‌کند:
+          **Easy way:** download and run `download-simorgh.sh`; it fetches
+          both parts, joins them, and checks the hash:
 
           ```sh
           chmod +x download-simorgh.sh
           ./download-simorgh.sh
           ```
 
-          **روش دستی:** هر دو بخش و فایل هش را دانلود کنید، بعد:
+          **By hand:** download both parts and the hash file, then:
 
           ```sh
           cat simorgh-2026.12.24-x86_64.iso.part-00 simorgh-2026.12.24-x86_64.iso.part-01 > simorgh-2026.12.24-x86_64.iso
           sha256sum -c simorgh-2026.12.24-x86_64.iso.sha256
           ```
 
-          خروجی بررسی هش باید `OK` باشد. SHA256 فایل نهایی:
+          The hash check must print `OK`. SHA256 of the joined ISO:
           `ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613`
           NOTES
           if gh release view "${{ inputs.tag }}" >/dev/null 2>&1; then

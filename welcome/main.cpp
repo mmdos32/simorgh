@@ -1,6 +1,6 @@
-// Simorgh Welcome (Phase 6) — Kirigami first-run app.
+// Simorgh Welcome — Kirigami first-run app.
 //
-// Design rules (PLAN.md / AGENTS.md): native Qt/Kirigami, never
+// Native Qt/Kirigami, never
 // Electron; only shortcuts to existing tools, no separate package
 // manager. Privileged work (pacman, snapper, simorgh-rollback) runs
 // in a visible Konsole window after an in-app confirmation, so the

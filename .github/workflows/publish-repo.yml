@@ -1,5 +1,5 @@
 name: publish package repo
-# Manual trigger only (owner preference). Builds Simorgh's own pacman
+# Manual trigger only. Builds Simorgh's own pacman
 # packages, signs them, tests the in-place update path, and publishes
 # the static repo to Cloudflare Pages (primary, reachable in Iran
 # without a VPN: https://simorgh-8xe.pages.dev) and to the gh-pages
@@ -74,11 +74,11 @@ jobs:
           fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
           cat /tmp/fastfetch.txt
           grep -qi 'simorgh' /tmp/fastfetch.txt
-      - name: Upload test evidence
+      - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: repo-publish-evidence
+          name: publish-test-logs
           path: |
             /tmp/before.txt
             /tmp/after.txt

@@ -1,4 +1,4 @@
-# Simorgh Alborz Dawn branding (Phase 5, owner picks 2026-12-23):
+# Simorgh Alborz Dawn branding:
 # deep plum #1A1025, amber #F59E0B, text #FFF3E8, three-feather wing logo.
 ---
 componentName: simorgh
@@ -33,9 +33,8 @@ images:
 
 # Sidebar colors: Calamares 3.4 reads the capitalised keys
 # (SidebarBackground/SidebarText/SidebarBackgroundCurrent/
-# SidebarTextCurrent). Phase 5 shipped only the old lowercase
-# spellings, which 3.4 ignores -- the sidebar fell back to a black
-# background with unreadable step labels (owner report 2026-12-23).
+# SidebarTextCurrent). The old lowercase spellings are ignored by
+# 3.4, which left the sidebar black with unreadable step labels.
 # Keep both spellings, with correct semantics for each, plus
 # stylesheet.qss as a belt-and-braces override.
 style:

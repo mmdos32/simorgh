@@ -1,7 +1,6 @@
 out/
 work/
 cache/
-evidence/
 *.iso
 localrepo/
-evidence-install/
+test-output/
