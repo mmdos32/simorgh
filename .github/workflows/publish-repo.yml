@@ -133,5 +133,6 @@ jobs:
           # Prove pacman can install simorgh-core from Cloudflare.
           sed -i 's#^Server = file://.*#Server = https://simorgh-8xe.pages.dev/$arch#' /etc/pacman.conf
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
+          rm -f /var/cache/pacman/pkg/simorgh-core-*.pkg.tar.zst
           pacman -Sy --noconfirm simorgh-core
           pacman -Q simorgh-core
