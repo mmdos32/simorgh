@@ -8,16 +8,16 @@ TAG="v0.1.0-experimental"
 ISO="simorgh-2026.12.24-x86_64.iso"
 BASE="https://github.com/mmdos32/simorgh/releases/download/$TAG"
 for f in "$ISO.part-00" "$ISO.part-01" "$ISO.sha256"; do
-  echo "در حال دانلود $f ..."
+  echo "Downloading $f ..."
   curl -fL --progress-bar -o "$f" "$BASE/$f"
 done
-echo "در حال چسباندن دو بخش ..."
+echo "Joining the two parts ..."
 cat "$ISO.part-00" "$ISO.part-01" > "$ISO"
-echo "در حال بررسی هش SHA256 ..."
+echo "Checking the SHA256 ..."
 if sha256sum -c "$ISO.sha256"; then
-  echo "✅ موفق: $ISO آماده است و هش آن درست است."
-  echo "حالا می‌توانی آن را روی فلش بنویسی یا در ماشین مجازی بوت کنی."
+  echo "Done: $ISO is ready and its hash checks out."
+  echo "Write it to a USB stick, or boot it in a virtual machine."
 else
-  echo "❌ ناموفق: هش ISO درست نیست. فایل‌ها را حذف کن و دوباره دانلود کن." >&2
+  echo "Hash mismatch. Delete the files and download again." >&2
   exit 1
 fi
