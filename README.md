@@ -44,18 +44,15 @@ That's it. A snapshot is taken first, then Arch and Simorgh update
 through pacman. No new ISO needed. Roll back with
 `sudo simorgh-rollback <number>`.
 
-On an install older than v0.2? Enable the Simorgh repo once:
+On an install older than v0.2? Enable updates once, with one command:
 
 ```sh
-curl -LO https://raw.githubusercontent.com/mmdos32/simorgh/main/packages/simorgh-keyring/simorgh.pub.asc
-sudo pacman-key --init
-sudo pacman-key --add simorgh.pub.asc
-sudo pacman-key --lsign-key 7B3E38756D88A221F89855337A4A0EDF0A06B540
-curl -LO https://simorgh-8xe.pages.dev/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst
-sudo pacman -U simorgh-keyring-0.2.0-1-any.pkg.tar.zst
-printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' | sudo tee -a /etc/pacman.conf
-sudo pacman -Syu simorgh-core simorgh-welcome
+curl -fsSL https://simorgh-8xe.pages.dev/enable-updates.sh | sh
 ```
+
+It trusts the Simorgh signing key (after checking its fingerprint),
+adds the Simorgh repo, and updates you to the current version. After
+that, it's just `simorgh-update`.
 
 ## Build
 

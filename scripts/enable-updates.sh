@@ -1,0 +1,51 @@
+#!/bin/sh
+# Enable Simorgh updates on an install older than v0.2.
+# Run once; after that, updates are just: simorgh-update
+set -eu
+
+FINGERPRINT="7B3E38756D88A221F89855337A4A0EDF0A06B540"
+
+if grep -q '^\[simorgh\]' /etc/pacman.conf 2>/dev/null; then
+  echo "Simorgh updates are already enabled."
+  exec sudo pacman -Syu simorgh-core simorgh-welcome
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+cat > "$tmp/simorgh.pub.asc" <<'KEY'
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEazBLnxYJKwYBBAHaRw8BAQdAf0YlZB0WtYPcTKqatt0Ubpc5djs5ksUdDJ7f
+oXy9F+20KFNpbW9yZ2ggUGFja2FnZXMgPG0uZmF0aGlhbjA2QGdtYWlsLmNvbT6I
+kwQTFgoAOxYhBHs+OHVtiKIh+JhVM3pKDt8KBrVABQJrMEufAhsDBQsJCAcCAiIC
+BhUKCQgLAgQWAgMBAh4HAheAAAoJEHpKDt8KBrVAcfwA/05mfaE9OEwwtPKI5Ss2
+JDHQn8QFWBEEDuV9/5QSGjgeAQCp4E2B/mcraG+F5J8QEMvEgZzePz3+cYkljxir
+Bg2kDA==
+=EPxI
+-----END PGP PUBLIC KEY BLOCK-----
+KEY
+
+actual="$(gpg --batch --with-colons --show-keys "$tmp/simorgh.pub.asc" \
+  | awk -F: '$1 == "fpr" { print $10; exit }')"
+if [ "$actual" != "$FINGERPRINT" ]; then
+  echo "Signing key fingerprint mismatch; refusing to continue." >&2
+  exit 1
+fi
+
+sudo pacman-key --init
+sudo pacman-key --add "$tmp/simorgh.pub.asc"
+sudo pacman-key --lsign-key "$FINGERPRINT"
+
+curl -fsSL \
+  https://simorgh-8xe.pages.dev/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst \
+  -o "$tmp/simorgh-keyring.pkg.tar.zst"
+sudo pacman -U "$tmp/simorgh-keyring.pkg.tar.zst"
+
+printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' \
+  | sudo tee -a /etc/pacman.conf >/dev/null
+
+sudo pacman -Syu simorgh-core simorgh-welcome
+
+echo
+echo "Done. From now on, update with: simorgh-update"

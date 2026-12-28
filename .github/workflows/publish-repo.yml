@@ -93,6 +93,8 @@ jobs:
           # pacman asks for simorgh.db; static hosts need real files.
           cp --remove-destination repo/x86_64/simorgh.db.tar.gz repo/x86_64/simorgh.db
           cp --remove-destination repo/x86_64/simorgh.db.tar.gz.sig repo/x86_64/simorgh.db.sig
+          # One-command update activation for pre-v0.2 installs.
+          cp scripts/enable-updates.sh repo/enable-updates.sh
           cat > repo/index.html <<'HTML'
           <!doctype html><title>Simorgh package repo</title>
           <h1>Simorgh package repo</h1>
@@ -126,6 +128,9 @@ jobs:
         run: |
           curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db -o /tmp/cf-simorgh.db
           curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db.sig -o /tmp/cf-simorgh.db.sig
+          curl -fsSL https://simorgh-8xe.pages.dev/enable-updates.sh -o /tmp/cf-enable-updates.sh
+          grep -q '7B3E38756D88A221F89855337A4A0EDF0A06B540' /tmp/cf-enable-updates.sh
+          sh -n /tmp/cf-enable-updates.sh
           export GNUPGHOME="$(mktemp -d)"; chmod 700 "$GNUPGHOME"
           gpg --batch --import packages/simorgh-keyring/simorgh.pub.asc
           gpg --batch --verify /tmp/cf-simorgh.db.sig /tmp/cf-simorgh.db
