@@ -42,7 +42,8 @@ simorgh-update
 
 That's it. A snapshot is taken first, then Arch and Simorgh update
 through pacman. No new ISO needed. Roll back with
-`sudo simorgh-rollback <number>`.
+`sudo simorgh-rollback <number>`. Simorgh tells you when updates are
+waiting, and `simorgh-doctor` checks the system's health in one go.
 
 On an install older than v0.2? Enable updates once, with one command:
 

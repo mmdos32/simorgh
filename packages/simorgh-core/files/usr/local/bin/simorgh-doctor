@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# simorgh-doctor: quick health check for a Simorgh system.
+# Prints one ok/warn/fail line per check and a summary.
+# Exit code is nonzero when any check fails. No sudo needed;
+# a few checks say when sudo would show more.
+set -u
+
+ok=0; warn=0; fail=0
+say_ok()   { printf '  ok    %s\n' "$*"; ok=$((ok+1)); }
+say_warn() { printf '  warn  %s\n' "$*"; warn=$((warn+1)); }
+say_fail() { printf '  FAIL  %s\n' "$*"; fail=$((fail+1)); }
+
+echo "simorgh-doctor: checking this system"
+
+# Failed system units
+failed_units="$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}')"
+if [ -z "$failed_units" ]; then
+  say_ok "no failed system services"
+else
+  say_fail "failed system services: $(echo "$failed_units" | tr '\n' ' ')"
+fi
+
+# Failed user units (only meaningful inside a user session)
+if systemctl --user show-environment >/dev/null 2>&1; then
+  failed_user="$(systemctl --user --failed --no-legend --plain 2>/dev/null | awk '{print $1}')"
+  if [ -z "$failed_user" ]; then
+    say_ok "no failed user services"
+  else
+    say_fail "failed user services: $(echo "$failed_user" | tr '\n' ' ')"
+  fi
+else
+  say_warn "no user session here, user services not checked"
+fi
+
+# Journal errors this boot, ignoring the harmless VM TDX line
+journal_errs="$(journalctl -b -p err --no-pager -q 2>/dev/null \
+  | grep -v 'virt/tdx: TDX not supported' | grep -c . || true)"
+case "$journal_errs" in ''|*[!0-9]*) journal_errs=0 ;; esac
+if [ "$journal_errs" -eq 0 ]; then
+  say_ok "no errors in this boot's journal"
+elif [ "$journal_errs" -le 5 ]; then
+  say_warn "$journal_errs error line(s) in this boot's journal (journalctl -b -p err)"
+else
+  say_fail "$journal_errs error lines in this boot's journal (journalctl -b -p err)"
+fi
+
+# Pacman database
+if pacman -Dk >/dev/null 2>&1; then
+  say_ok "pacman database is consistent"
+else
+  say_fail "pacman database problems (run: sudo pacman -Dk)"
+fi
+
+# Simorgh packages
+for pkg in simorgh-core simorgh-welcome simorgh-keyring; do
+  ver="$(pacman -Q "$pkg" 2>/dev/null | awk '{print $2}')"
+  if [ -n "$ver" ]; then
+    say_ok "$pkg $ver installed"
+  else
+    say_fail "$pkg is not installed"
+  fi
+done
+
+# Simorgh repo reachable
+if curl -fsSL --connect-timeout 5 --max-time 15 -o /dev/null \
+     https://simorgh.hesabist-app.ir/x86_64/simorgh.db 2>/dev/null; then
+  say_ok "Simorgh update repo is reachable"
+else
+  say_warn "Simorgh update repo not reachable (offline, or filtered network)"
+fi
+
+# Signing key trusted
+if pacman-key --list-keys 2>/dev/null | grep -qi 'Simorgh Packages'; then
+  say_ok "Simorgh signing key is trusted"
+else
+  say_fail "Simorgh signing key not found in pacman keyring"
+fi
+
+# Snapper root config and latest snapshot age
+if command -v snapper >/dev/null 2>&1 \
+   && snapper -c root list >/dev/null 2>&1; then
+  latest="$(snapper -c root list --columns date 2>/dev/null \
+    | tail -n +3 | grep -v '^ *$' | tail -1)"
+  if [ -n "$latest" ]; then
+    latest_epoch="$(date -d "$latest" +%s 2>/dev/null || echo 0)"
+    now_epoch="$(date +%s)"
+    if [ "$latest_epoch" -gt 0 ]; then
+      age_days=$(( (now_epoch - latest_epoch) / 86400 ))
+      if [ "$age_days" -le 14 ]; then
+        say_ok "Snapper root config present, latest snapshot ${age_days}d old"
+      else
+        say_warn "latest snapshot is ${age_days} days old"
+      fi
+    else
+      say_ok "Snapper root config present"
+    fi
+  else
+    say_warn "Snapper root config present but no snapshots yet"
+  fi
+else
+  say_warn "no Snapper root config (snapshots off; sudo would confirm)"
+fi
+
+# Root disk space
+use_pct="$(df --output=pcent / 2>/dev/null | tail -1 | tr -dc '0-9')"
+avail="$(df -h --output=avail / 2>/dev/null | tail -1 | tr -d ' ')"
+case "$use_pct" in ''|*[!0-9]*) use_pct=0 ;; esac
+if [ "$use_pct" -ge 95 ]; then
+  say_fail "root filesystem ${use_pct}% full (${avail} free)"
+elif [ "$use_pct" -ge 85 ]; then
+  say_warn "root filesystem ${use_pct}% full (${avail} free)"
+else
+  say_ok "root filesystem ${use_pct}% full (${avail} free)"
+fi
+
+# Leftover .pacnew config files
+pacnew="$(find /etc -name '*.pacnew' 2>/dev/null | head -5)"
+if [ -z "$pacnew" ]; then
+  say_ok "no .pacnew config files waiting"
+else
+  say_warn ".pacnew files to merge: $(echo "$pacnew" | tr '\n' ' ')"
+fi
+
+# Kernel updated but not rebooted yet
+if [ -d "/usr/lib/modules/$(uname -r)" ]; then
+  say_ok "running kernel $(uname -r) matches installed modules"
+else
+  say_warn "kernel was updated; reboot when ready"
+fi
+
+# Boot time
+boot_time="$(systemd-analyze 2>/dev/null | sed -n 's/.*= \([0-9.]*s\).*/\1/p' | head -1)"
+if [ -n "$boot_time" ]; then
+  say_ok "last boot took $boot_time"
+else
+  say_warn "boot time unavailable"
+fi
+
+echo "simorgh-doctor: $ok ok, $warn warning(s), $fail failure(s)"
+[ "$fail" -eq 0 ]

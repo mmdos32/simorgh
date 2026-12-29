@@ -1,18 +1,22 @@
 pkgname=simorgh-core
-pkgver=0.2.0
-pkgrel=3
+pkgver=0.3.0
+pkgrel=1
 pkgdesc="Simorgh core: branding, defaults, fastfetch logo, simorgh-update"
 arch=('any')
 url="https://github.com/mmdos32/simorgh"
 license=('MIT')
-depends=('simorgh-keyring' 'fastfetch' 'snapper')
+depends=('simorgh-keyring' 'fastfetch' 'snapper' 'pacman-contrib'
+         'libnotify' 'zram-generator')
 install=simorgh-core.install
 backup=('etc/fastfetch/config.jsonc'
-        'etc/sddm.conf.d/20-simorgh-theme.conf')
+        'etc/sddm.conf.d/20-simorgh-theme.conf'
+        'etc/systemd/zram-generator.conf')
 
 package() {
   cp -a "$startdir/files/." "$pkgdir/"
   chmod 755 "$pkgdir/usr/local/bin/simorgh-update" \
             "$pkgdir/usr/local/bin/simorgh-rollback" \
-            "$pkgdir/usr/local/bin/simorgh-apply-branding"
+            "$pkgdir/usr/local/bin/simorgh-apply-branding" \
+            "$pkgdir/usr/local/bin/simorgh-doctor" \
+            "$pkgdir/usr/local/bin/simorgh-check-updates"
 }

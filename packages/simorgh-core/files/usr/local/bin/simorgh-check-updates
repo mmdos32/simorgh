@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# simorgh-check-updates: notify when updates are waiting.
+# Runs daily from the simorgh-check-updates user timer. Silent when
+# everything is up to date or the network is down; never installs
+# anything. Updating stays one command: simorgh-update.
+set -u
+
+command -v checkupdates >/dev/null 2>&1 || exit 0
+command -v notify-send >/dev/null 2>&1 || exit 0
+
+# checkupdates exits 2 when there are no updates and nonzero on
+# network/database errors; both mean "stay quiet".
+updates="$(checkupdates 2>/dev/null)" || exit 0
+count="$(printf '%s\n' "$updates" | grep -c . || true)"
+[ "$count" -gt 0 ] 2>/dev/null || exit 0
+
+if [ "$count" -eq 1 ]; then
+  body="1 update is waiting. Run simorgh-update to install it."
+else
+  body="$count updates are waiting. Run simorgh-update to install them."
+fi
+notify-send --app-name=Simorgh --icon=simorgh-logo \
+  "Simorgh updates available" "$body" || true
+exit 0

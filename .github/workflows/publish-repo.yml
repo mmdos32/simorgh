@@ -54,7 +54,7 @@ jobs:
           sed -i 's/^pkgver=.*/pkgver=0.1.0/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
           chown -R builder:builder /tmp/old-core
           su builder -c "cd /tmp/old-core && makepkg --noconfirm -f --nodeps"
-          pacman -S --noconfirm --needed fastfetch snapper
+          pacman -S --noconfirm --needed fastfetch snapper pacman-contrib libnotify zram-generator
           pacman-key --init
           pacman-key --add packages/simorgh-keyring/simorgh.pub.asc
           pacman-key --lsign-key 7B3E38756D88A221F89855337A4A0EDF0A06B540
@@ -72,10 +72,23 @@ jobs:
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           simorgh-update --noconfirm 2>&1 | tee /tmp/update.log
           pacman -Q simorgh-core simorgh-keyring | tee /tmp/after.txt
-          grep -q 'simorgh-core 0.2.0-3' /tmp/after.txt
+          grep -q 'simorgh-core 0.3.0-1' /tmp/after.txt
           fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
           cat /tmp/fastfetch.txt
           grep -qi 'simorgh' /tmp/fastfetch.txt
+          grep -q 'Simorgh 0.3.0' /tmp/fastfetch.txt
+          # New in 0.3.0: doctor, update check timer, zram config.
+          test -x /usr/local/bin/simorgh-doctor
+          test -x /usr/local/bin/simorgh-check-updates
+          simorgh-doctor > /tmp/doctor.txt 2>&1 || true
+          cat /tmp/doctor.txt
+          grep -q 'simorgh-doctor:' /tmp/doctor.txt
+          grep -q 'simorgh-core 0.3.0-1 installed' /tmp/doctor.txt
+          test -f /usr/lib/systemd/user/simorgh-check-updates.timer
+          grep -q 'enable simorgh-check-updates.timer' /usr/lib/systemd/user-preset/50-simorgh.preset
+          systemctl --global is-enabled simorgh-check-updates.timer
+          grep -q 'zram-size = min(ram / 2, 4096)' /etc/systemd/zram-generator.conf
+          grep -q 'VERSION_ID=0.3.0' /etc/os-release
       - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@v4
