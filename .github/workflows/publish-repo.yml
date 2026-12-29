@@ -97,14 +97,13 @@ jobs:
           grep -q 'paccache -ruk0' /etc/systemd/system/paccache.service.d/override.conf
           systemctl is-enabled paccache.timer
           ls repo/x86_64/simorgh-welcome-0.3.0-1-x86_64.pkg.tar.zst
-          set -x
           mkdir -p /tmp/welcome-pkg
           tar --zstd -xf repo/x86_64/simorgh-welcome-0.3.0-1-x86_64.pkg.tar.zst -C /tmp/welcome-pkg
           test -x /tmp/welcome-pkg/usr/bin/simorgh-welcome
           strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'buildInstallCommand'
-          strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'usermod -aG gamemode'
-          strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'enable --now cups.service'
-          strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'enable --now libvirtd.service'
+          strings -e l /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'usermod -aG gamemode'
+          strings -e l /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'enable --now cups.service'
+          strings -e l /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'enable --now libvirtd.service'
       - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@v4
