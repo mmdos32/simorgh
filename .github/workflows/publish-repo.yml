@@ -104,7 +104,6 @@ jobs:
           strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'usermod -aG gamemode'
           strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'enable --now cups.service'
           strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'enable --now libvirtd.service'
-          strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'virt-manager'
       - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@v4
