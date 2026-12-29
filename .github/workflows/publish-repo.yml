@@ -97,6 +97,7 @@ jobs:
           grep -q 'paccache -ruk0' /etc/systemd/system/paccache.service.d/override.conf
           systemctl is-enabled paccache.timer
           ls repo/x86_64/simorgh-welcome-0.3.0-1-x86_64.pkg.tar.zst
+          set -x
           mkdir -p /tmp/welcome-pkg
           tar --zstd -xf repo/x86_64/simorgh-welcome-0.3.0-1-x86_64.pkg.tar.zst -C /tmp/welcome-pkg
           test -x /tmp/welcome-pkg/usr/bin/simorgh-welcome
