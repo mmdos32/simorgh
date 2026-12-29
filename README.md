@@ -47,7 +47,7 @@ through pacman. No new ISO needed. Roll back with
 On an install older than v0.2? Enable updates once, with one command:
 
 ```sh
-curl -fsSL https://simorgh-8xe.pages.dev/enable-updates.sh | sh
+curl -fsSL https://simorgh.hesabist-app.ir/enable-updates.sh | sh
 ```
 
 It trusts the Simorgh signing key (after checking its fingerprint),

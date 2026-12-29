@@ -2,8 +2,9 @@ name: publish package repo
 # Manual trigger only. Builds Simorgh's own pacman
 # packages, signs them, tests the in-place update path, and publishes
 # the static repo to Cloudflare Pages (primary, reachable in Iran
-# without a VPN: https://simorgh-8xe.pages.dev) and to the gh-pages
-# branch (GitHub Pages mirror). Cloudflare deploy needs the
+# without a VPN at https://simorgh.hesabist-app.ir, since pages.dev
+# is filtered there) and to the gh-pages branch (GitHub Pages
+# mirror). Cloudflare deploy needs the
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets; without
 # them that step warns and skips, GitHub Pages still publishes.
 on:
@@ -62,15 +63,16 @@ jobs:
           pacman -Q simorgh-core | tee /tmp/before.txt
           grep -q 'simorgh-core 0.1.0-1' /tmp/before.txt
           # The core scriptlet must point at Cloudflare first.
-          grep -q 'Server = https://simorgh-8xe.pages.dev/$arch' /etc/pacman.conf
+          grep -q 'Server = https://simorgh.hesabist-app.ir/$arch' /etc/pacman.conf
           # Point the [simorgh] repo (added by the core scriptlet) at
           # the freshly built signed repo, then update in place.
-          sed -i 's#^Server = https://simorgh-8xe.pages.dev/\$arch#Server = file://'"$PWD"'/repo/$arch#' /etc/pacman.conf
+          sed -i 's#^Server = https://simorgh.hesabist-app.ir/\$arch#Server = file://'"$PWD"'/repo/$arch#' /etc/pacman.conf
           sed -i '/^Server = https:\/\/mmdos32.github.io\/simorgh\/\$arch$/d' /etc/pacman.conf
+          sed -i '/^Server = https://simorgh-8xe.pages.dev/$arch$/d' /etc/pacman.conf
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           simorgh-update --noconfirm 2>&1 | tee /tmp/update.log
           pacman -Q simorgh-core simorgh-keyring | tee /tmp/after.txt
-          grep -q 'simorgh-core 0.2.0-2' /tmp/after.txt
+          grep -q 'simorgh-core 0.2.0-3' /tmp/after.txt
           fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
           cat /tmp/fastfetch.txt
           grep -qi 'simorgh' /tmp/fastfetch.txt
@@ -128,7 +130,7 @@ jobs:
         run: |
           curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db -o /tmp/cf-simorgh.db
           curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db.sig -o /tmp/cf-simorgh.db.sig
-          curl -fsSL https://simorgh-8xe.pages.dev/enable-updates.sh -o /tmp/cf-enable-updates.sh
+          curl -fsSL https://simorgh.hesabist-app.ir/enable-updates.sh -o /tmp/cf-enable-updates.sh
           grep -q '7B3E38756D88A221F89855337A4A0EDF0A06B540' /tmp/cf-enable-updates.sh
           sh -n /tmp/cf-enable-updates.sh
           export GNUPGHOME="$(mktemp -d)"; chmod 700 "$GNUPGHOME"

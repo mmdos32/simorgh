@@ -37,12 +37,17 @@ sudo pacman-key --init
 sudo pacman-key --add "$tmp/simorgh.pub.asc"
 sudo pacman-key --lsign-key "$FINGERPRINT"
 
-curl -fsSL \
+# pages.dev and github.io are filtered in Iran; the custom domain
+# (same Cloudflare Pages project) is the one that connects there.
+curl -fsSL --connect-timeout 15 \
+  https://simorgh.hesabist-app.ir/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst \
+  -o "$tmp/simorgh-keyring.pkg.tar.zst" \
+  || curl -fsSL \
   https://simorgh-8xe.pages.dev/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst \
   -o "$tmp/simorgh-keyring.pkg.tar.zst"
 sudo pacman -U "$tmp/simorgh-keyring.pkg.tar.zst"
 
-printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' \
+printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' \
   | sudo tee -a /etc/pacman.conf >/dev/null
 
 sudo pacman -Syu simorgh-core simorgh-welcome

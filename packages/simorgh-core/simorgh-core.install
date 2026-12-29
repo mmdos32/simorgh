@@ -18,6 +18,7 @@ OSREL
       /^\[core\]/ && !done {
         print "[simorgh]"
         print "SigLevel = Required"
+        print "Server = https://simorgh.hesabist-app.ir/$arch"
         print "Server = https://simorgh-8xe.pages.dev/$arch"
         print "Server = https://mmdos32.github.io/simorgh/$arch"
         print ""
@@ -26,11 +27,15 @@ OSREL
       { print }
     ' /etc/pacman.conf > /etc/pacman.conf.simorgh-new \
       && mv /etc/pacman.conf.simorgh-new /etc/pacman.conf
-  elif [ -f /etc/pacman.conf ] && ! grep -q 'simorgh-8xe.pages.dev' /etc/pacman.conf; then
-    # Older installs point at GitHub Pages only; put Cloudflare first
-    # (reachable in Iran without a VPN), keep GitHub Pages as mirror.
-    sed -i 's#^Server = https://mmdos32.github.io/simorgh/\$arch#Server = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch#' \
+  elif [ -f /etc/pacman.conf ] && ! grep -q 'simorgh.hesabist-app.ir' /etc/pacman.conf; then
+    # Older installs point at pages.dev/GitHub Pages only; both are
+    # filtered in Iran, so put the custom domain (same Cloudflare
+    # Pages project) first and keep the others as mirrors.
+    sed -i 's#^Server = https://simorgh-8xe.pages.dev/\$arch#Server = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch#' \
       /etc/pacman.conf
+    grep -q 'simorgh.hesabist-app.ir' /etc/pacman.conf || \
+      sed -i 's#^Server = https://mmdos32.github.io/simorgh/\$arch#Server = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch#' \
+        /etc/pacman.conf
   fi
   pacman-key --populate simorgh >/dev/null 2>&1 || true
 }
