@@ -15,7 +15,8 @@ repos, real pacman, no telemetry. Plasma on Wayland, the Calamares
 installer, Btrfs with Snapper snapshots, the Vazirmatn font, and
 Persian/English keyboards on Alt+Shift. Only what you need is
 preinstalled: Firefox, Dolphin, Konsole, Kate, Ark, paru. Everything
-else is your choice, from the Welcome app.
+else is your choice, from the Welcome app: gaming, printer,
+virtualization, creator and backup bundles included.
 
 ## Download and install
 

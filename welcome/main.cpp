@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QHash>
 #include <QHostInfo>
 #include <QProcess>
 #include <QQmlApplicationEngine>
@@ -164,23 +165,46 @@ public:
         }
     }
 
-    Q_INVOKABLE void installPackages(const QStringList &packages)
+    // Build the exact command the confirmation dialog shows and the
+    // terminal then runs. Package names are validated; post-install
+    // actions come from a fixed allowlist keyed by bundle name, so
+    // QML can never inject an arbitrary privileged command.
+    Q_INVOKABLE QString buildInstallCommand(const QStringList &packages,
+                                            const QStringList &actions)
     {
         static const QRegularExpression valid(
             QStringLiteral("^[a-z0-9][a-z0-9@._+-]*$"));
         QStringList safe;
         for (const QString &pkg : packages) {
-            if (valid.match(pkg).hasMatch())
+            if (valid.match(pkg).hasMatch() && !safe.contains(pkg))
                 safe.append(pkg);
         }
         if (safe.isEmpty())
-            return;
+            return QString();
         // -Syu, not -S: a fresh install carries snapshot-dated sync
         // databases against rolling mirrors, so plain -S 404s once
         // package files rotate. Full upgrade first is also the only
         // supported Arch path (no partial upgrades).
-        runInTerminal(QStringLiteral("sudo pacman -Syu --noconfirm --needed ")
-                      + safe.join(QLatin1Char(' ')));
+        QString command = QStringLiteral(
+                              "sudo pacman -Syu --noconfirm --needed ")
+            + safe.join(QLatin1Char(' '));
+        // Bundle setup that must happen right after installing.
+        // Group membership needs a re-login to take effect.
+        static const QHash<QString, QString> postActions = {
+            {QStringLiteral("gaming"),
+             QStringLiteral("sudo usermod -aG gamemode \"$USER\"")},
+            {QStringLiteral("printer"),
+             QStringLiteral("sudo systemctl enable --now cups.service")},
+            {QStringLiteral("virtualization"),
+             QStringLiteral("sudo systemctl enable --now libvirtd.service"
+                            " && sudo usermod -aG libvirt \"$USER\"")},
+        };
+        for (const QString &action : actions) {
+            const auto it = postActions.constFind(action);
+            if (it != postActions.constEnd())
+                command += QStringLiteral(" && ") + it.value();
+        }
+        return command;
     }
 
     Q_INVOKABLE void launch(const QString &program)

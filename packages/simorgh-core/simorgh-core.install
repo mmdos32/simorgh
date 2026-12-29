@@ -4,11 +4,11 @@
 _simorgh_setup() {
   cat > /etc/os-release <<'OSREL'
 NAME="Simorgh"
-PRETTY_NAME="Simorgh 0.3.0"
+PRETTY_NAME="Simorgh 0.4.0"
 ID=simorgh
 ID_LIKE=arch
-VERSION="0.3.0"
-VERSION_ID=0.3.0
+VERSION="0.4.0"
+VERSION_ID=0.4.0
 BUILD_ID=rolling
 ANSI_COLOR="38;2;245;158;11"
 HOME_URL="https://github.com/mmdos32/simorgh"
@@ -39,7 +39,19 @@ OSREL
       sed -i 's#^Server = https://mmdos32.github.io/simorgh/\$arch#Server = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch#' \
         /etc/pacman.conf
   fi
+  # Steam (Welcome gaming bundle) lives in multilib; enable it once,
+  # idempotently, so the bundle installs without manual config.
+  if [ -f /etc/pacman.conf ] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+    if grep -q '^#\[multilib\]' /etc/pacman.conf; then
+      sed -i '/^#\[multilib\]/,/^#Include = \/etc\/pacman.d\/mirrorlist/ s/^#//' /etc/pacman.conf
+    else
+      printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+    fi
+  fi
   pacman-key --populate simorgh >/dev/null 2>&1 || true
+  # Weekly pacman cache cleanup (keep 2 versions, drop uninstalled).
+  # The preset covers fresh installs; enable covers existing ones.
+  systemctl enable paccache.timer >/dev/null 2>&1 || true
   # Daily update notification for every user. The preset covers new
   # users; --global enable covers existing ones on upgrade.
   systemctl --global enable simorgh-check-updates.timer >/dev/null 2>&1 || true

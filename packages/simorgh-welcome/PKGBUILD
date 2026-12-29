@@ -1,5 +1,5 @@
 pkgname=simorgh-welcome
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Simorgh first-run Welcome app (Kirigami)"
 arch=('x86_64')

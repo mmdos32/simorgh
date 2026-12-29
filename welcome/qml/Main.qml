@@ -47,6 +47,16 @@ Kirigami.ApplicationWindow {
             "vlc": ["VLC — media player", "VLC — پخش‌کننده رسانه"],
             "nvidia": ["NVIDIA driver, open kernel modules (reboot after install; Secure Boot is not supported in v1)",
                        "درایور NVIDIA با ماژول‌های هسته باز (بعد از نصب راه‌اندازی مجدد؛ Secure Boot در نسخه ۱ پشتیبانی نمی‌شود)"],
+            "gaming": ["Gaming bundle — Steam, GameMode, MangoHud, Lutris (log in again after install)",
+                       "بسته گیمینگ — Steam و GameMode و MangoHud و Lutris (بعد از نصب دوباره وارد شوید)"],
+            "printer": ["Printer support — CUPS and drivers",
+                        "پشتیبانی پرینتر — CUPS و درایورها"],
+            "virtualization": ["Virtualization — virt-manager, QEMU, libvirt (log in again after install)",
+                               "مجازی‌سازی — virt-manager و QEMU و libvirt (بعد از نصب دوباره وارد شوید)"],
+            "creator": ["Creator bundle — OBS Studio, Kdenlive, GIMP",
+                        "بسته تولید محتوا — OBS Studio و Kdenlive و GIMP"],
+            "backup": ["Pika Backup — home backups",
+                       "Pika Backup — پشتیبان‌گیری از پوشه خانه"],
             "snapshots": ["Snapshots", "اسنپ‌شات‌ها"],
             "snapDesc": ["Snapper protects the system root. Rolling back keeps your home folder untouched; reboot afterwards. Kernels on /boot are not rolled back — the linux-lts entry is the fallback.",
                          "Snapper از ریشه سیستم محافظت می‌کند. بازگردانی، پوشه خانه را دست نمی‌زند؛ بعدش راه‌اندازی مجدد کنید. هسته‌های روی /boot بازگردانده نمی‌شوند — گزینه linux-lts جایگزین است."],
@@ -87,7 +97,12 @@ Kirigami.ApplicationWindow {
         { key: "code", pkgs: ["code"] },
         { key: "libreoffice", pkgs: ["libreoffice-fresh"] },
         { key: "vlc", pkgs: ["vlc"] },
-        { key: "nvidia", pkgs: ["nvidia-open", "nvidia-open-lts", "nvidia-utils"] }
+        { key: "nvidia", pkgs: ["nvidia-open", "nvidia-open-lts", "nvidia-utils"] },
+        { key: "gaming", pkgs: ["steam", "gamemode", "mangohud", "lutris"], action: "gaming" },
+        { key: "printer", pkgs: ["cups", "system-config-printer", "gutenprint"], action: "printer" },
+        { key: "virtualization", pkgs: ["virt-manager", "qemu-desktop", "libvirt", "dnsmasq", "edk2-ovmf"], action: "virtualization" },
+        { key: "creator", pkgs: ["obs-studio", "kdenlive", "gimp"] },
+        { key: "backup", pkgs: ["pika-backup"] }
     ]
     property var selected: ({})
 
@@ -96,6 +111,14 @@ Kirigami.ApplicationWindow {
         for (var i = 0; i < catalogue.length; i++) {
             if (selected[catalogue[i].key])
                 out = out.concat(catalogue[i].pkgs);
+        }
+        return out;
+    }
+    function selectedActions() {
+        var out = [];
+        for (var i = 0; i < catalogue.length; i++) {
+            if (selected[catalogue[i].key] && catalogue[i].action)
+                out.push(catalogue[i].action);
         }
         return out;
     }
@@ -280,10 +303,12 @@ Kirigami.ApplicationWindow {
                         icon.name: "download"
                         enabled: root.selectedPackages().length > 0
                         onClicked: {
-                            var pkgs = root.selectedPackages();
+                            var command = backend.buildInstallCommand(
+                                root.selectedPackages(),
+                                root.selectedActions());
                             root.confirm(root.tr("confirmInstall") + "\n\n"
-                                         + pkgs.join(", "),
-                                         "", pkgs);
+                                         + command,
+                                         command, []);
                         }
                     }
                 }
