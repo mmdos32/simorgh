@@ -10,7 +10,20 @@ FINGERPRINT="7B3E38756D88A221F89855337A4A0EDF0A06B540"
 
 if grep -q '^\[simorgh\]' /etc/pacman.conf 2>/dev/null; then
   echo "Simorgh updates are already enabled."
-  exec sudo pacman -Syu simorgh-core simorgh-welcome </dev/tty
+  exec sudo pacman -Syu simorgh-core simorgh-welcome \
+    --overwrite 'etc/fastfetch/*' --overwrite 'etc/sddm.conf.d/*' \
+    --overwrite 'etc/skel/*' --overwrite 'etc/xdg/*' \
+    --overwrite 'usr/local/bin/simorgh-*' \
+    --overwrite 'usr/share/backgrounds/simorgh/*' \
+    --overwrite 'usr/share/color-schemes/*' \
+    --overwrite 'usr/share/fastfetch/*' \
+    --overwrite 'usr/share/icons/hicolor/*/apps/simorgh-*' \
+    --overwrite 'usr/share/pixmaps/simorgh-*' \
+    --overwrite 'usr/share/plasma/look-and-feel/org.simorgh.dawn/*' \
+    --overwrite 'usr/share/plymouth/themes/simorgh/*' \
+    --overwrite 'usr/share/sddm/themes/breeze/*' \
+    --overwrite 'usr/share/simorgh/*' \
+    --overwrite 'usr/share/wallpapers/*' </dev/tty
 fi
 
 tmp="$(mktemp -d)"
@@ -53,7 +66,23 @@ sudo pacman -U "$tmp/simorgh-keyring.pkg.tar.zst" </dev/tty
 printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' \
   | sudo tee -a /etc/pacman.conf >/dev/null
 
-sudo pacman -Syu simorgh-core simorgh-welcome </dev/tty
+# Old installs carry these files unowned (they came from the ISO,
+# not a package), so pacman would refuse simorgh-core with
+# "exists in filesystem" without the overwrites.
+sudo pacman -Syu simorgh-core simorgh-welcome \
+    --overwrite 'etc/fastfetch/*' --overwrite 'etc/sddm.conf.d/*' \
+    --overwrite 'etc/skel/*' --overwrite 'etc/xdg/*' \
+    --overwrite 'usr/local/bin/simorgh-*' \
+    --overwrite 'usr/share/backgrounds/simorgh/*' \
+    --overwrite 'usr/share/color-schemes/*' \
+    --overwrite 'usr/share/fastfetch/*' \
+    --overwrite 'usr/share/icons/hicolor/*/apps/simorgh-*' \
+    --overwrite 'usr/share/pixmaps/simorgh-*' \
+    --overwrite 'usr/share/plasma/look-and-feel/org.simorgh.dawn/*' \
+    --overwrite 'usr/share/plymouth/themes/simorgh/*' \
+    --overwrite 'usr/share/sddm/themes/breeze/*' \
+    --overwrite 'usr/share/simorgh/*' \
+    --overwrite 'usr/share/wallpapers/*' </dev/tty
 
 echo
 echo "Done. From now on, update with: simorgh-update"
