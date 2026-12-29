@@ -1,13 +1,16 @@
 #!/bin/sh
 # Enable Simorgh updates on an install older than v0.2.
 # Run once; after that, updates are just: simorgh-update
+# Interactive commands read from /dev/tty: this script arrives on
+# stdin (curl | sh), and a prompt reading stdin would swallow the
+# rest of the script.
 set -eu
 
 FINGERPRINT="7B3E38756D88A221F89855337A4A0EDF0A06B540"
 
 if grep -q '^\[simorgh\]' /etc/pacman.conf 2>/dev/null; then
   echo "Simorgh updates are already enabled."
-  exec sudo pacman -Syu simorgh-core simorgh-welcome
+  exec sudo pacman -Syu simorgh-core simorgh-welcome </dev/tty
 fi
 
 tmp="$(mktemp -d)"
@@ -33,9 +36,9 @@ if [ "$actual" != "$FINGERPRINT" ]; then
   exit 1
 fi
 
-sudo pacman-key --init
-sudo pacman-key --add "$tmp/simorgh.pub.asc"
-sudo pacman-key --lsign-key "$FINGERPRINT"
+sudo pacman-key --init </dev/tty
+sudo pacman-key --add "$tmp/simorgh.pub.asc" </dev/tty
+sudo pacman-key --lsign-key "$FINGERPRINT" </dev/tty
 
 # pages.dev and github.io are filtered in Iran; the custom domain
 # (same Cloudflare Pages project) is the one that connects there.
@@ -45,12 +48,12 @@ curl -fsSL --connect-timeout 15 \
   || curl -fsSL \
   https://simorgh-8xe.pages.dev/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst \
   -o "$tmp/simorgh-keyring.pkg.tar.zst"
-sudo pacman -U "$tmp/simorgh-keyring.pkg.tar.zst"
+sudo pacman -U "$tmp/simorgh-keyring.pkg.tar.zst" </dev/tty
 
 printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' \
   | sudo tee -a /etc/pacman.conf >/dev/null
 
-sudo pacman -Syu simorgh-core simorgh-welcome
+sudo pacman -Syu simorgh-core simorgh-welcome </dev/tty
 
 echo
 echo "Done. From now on, update with: simorgh-update"
