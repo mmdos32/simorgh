@@ -53,9 +53,12 @@ sudo pacman-key --init </dev/tty
 sudo pacman-key --add "$tmp/simorgh.pub.asc" </dev/tty
 sudo pacman-key --lsign-key "$FINGERPRINT" </dev/tty
 
-# pages.dev and github.io are filtered in Iran; the custom domain
-# (same Cloudflare Pages project) is the one that connects there.
+# pages.dev and github.io are filtered in Iran; the custom domains
+# (same Cloudflare Pages project) are the ones that connect there.
 curl -fsSL --connect-timeout 15 \
+  https://updates.simorghlinux.ir/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst \
+  -o "$tmp/simorgh-keyring.pkg.tar.zst" \
+  || curl -fsSL --connect-timeout 15 \
   https://simorgh.hesabist-app.ir/x86_64/simorgh-keyring-0.2.0-1-any.pkg.tar.zst \
   -o "$tmp/simorgh-keyring.pkg.tar.zst" \
   || curl -fsSL \
@@ -63,7 +66,7 @@ curl -fsSL --connect-timeout 15 \
   -o "$tmp/simorgh-keyring.pkg.tar.zst"
 sudo pacman -U "$tmp/simorgh-keyring.pkg.tar.zst" </dev/tty
 
-printf '\n[simorgh]\nSigLevel = Required\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' \
+printf '\n[simorgh]\nSigLevel = Required\nServer = https://updates.simorghlinux.ir/$arch\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch\n' \
   | sudo tee -a /etc/pacman.conf >/dev/null
 
 # Old installs carry these files unowned (they came from the ISO,

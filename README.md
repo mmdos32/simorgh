@@ -49,7 +49,7 @@ waiting, and `simorgh-doctor` checks the system's health in one go.
 On an install older than v0.2? Enable updates once, with one command:
 
 ```sh
-curl -fsSL https://simorgh.hesabist-app.ir/enable-updates.sh | sh
+curl -fsSL https://updates.simorghlinux.ir/enable-updates.sh | sh
 ```
 
 It trusts the Simorgh signing key (after checking its fingerprint),

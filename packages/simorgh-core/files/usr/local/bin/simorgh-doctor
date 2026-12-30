@@ -63,6 +63,8 @@ done
 
 # Simorgh repo reachable
 if curl -fsSL --connect-timeout 5 --max-time 15 -o /dev/null \
+     https://updates.simorghlinux.ir/x86_64/simorgh.db 2>/dev/null \
+   || curl -fsSL --connect-timeout 5 --max-time 15 -o /dev/null \
      https://simorgh.hesabist-app.ir/x86_64/simorgh.db 2>/dev/null; then
   say_ok "Simorgh update repo is reachable"
 else

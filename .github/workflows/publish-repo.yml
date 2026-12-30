@@ -2,8 +2,9 @@ name: publish package repo
 # Manual trigger only. Builds Simorgh's own pacman
 # packages, signs them, tests the in-place update path, and publishes
 # the static repo to Cloudflare Pages (primary, reachable in Iran
-# without a VPN at https://simorgh.hesabist-app.ir, since pages.dev
-# is filtered there) and to the gh-pages branch (GitHub Pages
+# without a VPN at https://updates.simorghlinux.ir, since pages.dev
+# is filtered there; simorgh.hesabist-app.ir stays as a mirror)
+# and to the gh-pages branch (GitHub Pages
 # mirror). Cloudflare deploy needs the
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repo secrets; without
 # them that step warns and skips, GitHub Pages still publishes.
@@ -63,16 +64,18 @@ jobs:
           pacman -Q simorgh-core | tee /tmp/before.txt
           grep -q 'simorgh-core 0.1.0-1' /tmp/before.txt
           # The core scriptlet must point at Cloudflare first.
+          grep -q 'Server = https://updates.simorghlinux.ir/$arch' /etc/pacman.conf
           grep -q 'Server = https://simorgh.hesabist-app.ir/$arch' /etc/pacman.conf
           # Point the [simorgh] repo (added by the core scriptlet) at
           # the freshly built signed repo, then update in place.
-          sed -i 's#^Server = https://simorgh.hesabist-app.ir/\$arch#Server = file://'"$PWD"'/repo/$arch#' /etc/pacman.conf
+          sed -i 's#^Server = https://updates.simorghlinux.ir/\$arch#Server = file://'"$PWD"'/repo/$arch#' /etc/pacman.conf
+          sed -i '/^Server = https:\/\/simorgh.hesabist-app.ir\/\$arch$/d' /etc/pacman.conf
           sed -i '/^Server = https:\/\/mmdos32.github.io\/simorgh\/\$arch$/d' /etc/pacman.conf
           sed -i '/^Server = https:\/\/simorgh-8xe.pages.dev\/\$arch$/d' /etc/pacman.conf
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           simorgh-update --noconfirm 2>&1 | tee /tmp/update.log
           pacman -Q simorgh-core simorgh-keyring | tee /tmp/after.txt
-          grep -q 'simorgh-core 0.4.0-1' /tmp/after.txt
+          grep -q 'simorgh-core 0.4.0-2' /tmp/after.txt
           fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
           cat /tmp/fastfetch.txt
           grep -qi 'simorgh' /tmp/fastfetch.txt
@@ -83,7 +86,7 @@ jobs:
           simorgh-doctor > /tmp/doctor.txt 2>&1 || true
           cat /tmp/doctor.txt
           grep -q 'simorgh-doctor:' /tmp/doctor.txt
-          grep -q 'simorgh-core 0.4.0-1 installed' /tmp/doctor.txt
+          grep -q 'simorgh-core 0.4.0-2 installed' /tmp/doctor.txt
           test -f /usr/lib/systemd/user/simorgh-check-updates.timer
           grep -q 'enable simorgh-check-updates.timer' /usr/lib/systemd/user-preset/50-simorgh.preset
           systemctl --global is-enabled simorgh-check-updates.timer
@@ -158,7 +161,9 @@ jobs:
         run: |
           curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db -o /tmp/cf-simorgh.db
           curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db.sig -o /tmp/cf-simorgh.db.sig
-          curl -fsSL https://simorgh.hesabist-app.ir/enable-updates.sh -o /tmp/cf-enable-updates.sh
+          curl -fsSL https://updates.simorghlinux.ir/enable-updates.sh -o /tmp/cf-enable-updates.sh
+          curl -fsSL https://simorgh.hesabist-app.ir/enable-updates.sh -o /tmp/cf-enable-updates-mirror.sh
+          cmp /tmp/cf-enable-updates.sh /tmp/cf-enable-updates-mirror.sh
           grep -q '7B3E38756D88A221F89855337A4A0EDF0A06B540' /tmp/cf-enable-updates.sh
           sh -n /tmp/cf-enable-updates.sh
           export GNUPGHOME="$(mktemp -d)"; chmod 700 "$GNUPGHOME"

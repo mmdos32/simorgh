@@ -20,6 +20,7 @@ OSREL
       /^\[core\]/ && !done {
         print "[simorgh]"
         print "SigLevel = Required"
+        print "Server = https://updates.simorghlinux.ir/$arch"
         print "Server = https://simorgh.hesabist-app.ir/$arch"
         print "Server = https://simorgh-8xe.pages.dev/$arch"
         print "Server = https://mmdos32.github.io/simorgh/$arch"
@@ -29,15 +30,20 @@ OSREL
       { print }
     ' /etc/pacman.conf > /etc/pacman.conf.simorgh-new \
       && mv /etc/pacman.conf.simorgh-new /etc/pacman.conf
-  elif [ -f /etc/pacman.conf ] && ! grep -q 'simorgh.hesabist-app.ir' /etc/pacman.conf; then
-    # Older installs point at pages.dev/GitHub Pages only; both are
-    # filtered in Iran, so put the custom domain (same Cloudflare
-    # Pages project) first and keep the others as mirrors.
-    sed -i 's#^Server = https://simorgh-8xe.pages.dev/\$arch#Server = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch#' \
-      /etc/pacman.conf
-    grep -q 'simorgh.hesabist-app.ir' /etc/pacman.conf || \
-      sed -i 's#^Server = https://mmdos32.github.io/simorgh/\$arch#Server = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch#' \
+  elif [ -f /etc/pacman.conf ] && ! grep -q 'updates.simorghlinux.ir' /etc/pacman.conf; then
+    # Older installs point at the previous custom domain, pages.dev
+    # or GitHub Pages. Put updates.simorghlinux.ir first and keep
+    # the rest as mirrors, so existing installs keep working.
+    if grep -q '^Server = https://simorgh.hesabist-app.ir/' /etc/pacman.conf; then
+      sed -i 's#^Server = https://simorgh.hesabist-app.ir/\$arch#Server = https://updates.simorghlinux.ir/$arch\nServer = https://simorgh.hesabist-app.ir/$arch#' \
         /etc/pacman.conf
+    elif grep -q '^Server = https://simorgh-8xe.pages.dev/' /etc/pacman.conf; then
+      sed -i 's#^Server = https://simorgh-8xe.pages.dev/\$arch#Server = https://updates.simorghlinux.ir/$arch\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch#' \
+        /etc/pacman.conf
+    elif grep -q '^Server = https://mmdos32.github.io/simorgh/' /etc/pacman.conf; then
+      sed -i 's#^Server = https://mmdos32.github.io/simorgh/\$arch#Server = https://updates.simorghlinux.ir/$arch\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch#' \
+        /etc/pacman.conf
+    fi
   fi
   # Steam (Welcome gaming bundle) lives in multilib; enable it once,
   # idempotently, so the bundle installs without manual config.
