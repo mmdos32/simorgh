@@ -2,7 +2,7 @@
 Type=Application
 Name=Simorgh Branding
 Comment=Apply Simorgh Dawn wallpaper and colors on first login
-Exec=/usr/local/bin/simorgh-apply-branding
+Exec=/usr/bin/simorgh-apply-branding
 Icon=simorgh-logo
 Terminal=false
 OnlyShowIn=KDE;

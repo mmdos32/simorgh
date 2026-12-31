@@ -14,6 +14,7 @@ if grep -q '^\[simorgh\]' /etc/pacman.conf 2>/dev/null; then
     --overwrite 'etc/fastfetch/*' --overwrite 'etc/sddm.conf.d/*' \
     --overwrite 'etc/skel/*' --overwrite 'etc/xdg/*' \
     --overwrite 'usr/local/bin/simorgh-*' \
+    --overwrite 'usr/bin/simorgh-*' \
     --overwrite 'usr/share/backgrounds/simorgh/*' \
     --overwrite 'usr/share/color-schemes/*' \
     --overwrite 'usr/share/fastfetch/*' \
@@ -76,6 +77,7 @@ sudo pacman -Syu simorgh-core simorgh-welcome \
     --overwrite 'etc/fastfetch/*' --overwrite 'etc/sddm.conf.d/*' \
     --overwrite 'etc/skel/*' --overwrite 'etc/xdg/*' \
     --overwrite 'usr/local/bin/simorgh-*' \
+    --overwrite 'usr/bin/simorgh-*' \
     --overwrite 'usr/share/backgrounds/simorgh/*' \
     --overwrite 'usr/share/color-schemes/*' \
     --overwrite 'usr/share/fastfetch/*' \

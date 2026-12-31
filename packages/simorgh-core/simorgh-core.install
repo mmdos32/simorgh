@@ -2,20 +2,27 @@
 # Simorgh package repo, so updates arrive with pacman (simorgh-update)
 # instead of a new ISO. Idempotent; runs on install and every upgrade.
 _simorgh_setup() {
-  cat > /etc/os-release <<'OSREL'
+  # SIMORGH_ROOT prefixes every path (unit tests use a fake root;
+  # empty on a real system).
+  root="${SIMORGH_ROOT:-}"
+  # System version ships in the package (from repo-root VERSION);
+  # fastfetch shows it via os-release. Fallback is only for a
+  # damaged package and is drift-checked against VERSION in CI.
+  version="$(cat "$root/usr/share/simorgh/VERSION" 2>/dev/null || echo 0.4.2)"
+  cat > "$root/etc/os-release" <<OSREL
 NAME="Simorgh"
-PRETTY_NAME="Simorgh 0.4.1"
+PRETTY_NAME="Simorgh $version"
 ID=simorgh
 ID_LIKE=arch
-VERSION="0.4.1"
-VERSION_ID=0.4.1
+VERSION="$version"
+VERSION_ID=$version
 BUILD_ID=rolling
 ANSI_COLOR="38;2;245;158;11"
 HOME_URL="https://github.com/mmdos32/simorgh"
 DOCUMENTATION_URL="https://wiki.archlinux.org/"
 LOGO=simorgh-logo
 OSREL
-  if [ -f /etc/pacman.conf ] && ! grep -q '^\[simorgh\]' /etc/pacman.conf; then
+  if [ -f "$root/etc/pacman.conf" ] && ! grep -q '^\[simorgh\]' "$root/etc/pacman.conf"; then
     awk '
       /^\[core\]/ && !done {
         print "[simorgh]"
@@ -28,40 +35,51 @@ OSREL
         done = 1
       }
       { print }
-    ' /etc/pacman.conf > /etc/pacman.conf.simorgh-new \
-      && mv /etc/pacman.conf.simorgh-new /etc/pacman.conf
-  elif [ -f /etc/pacman.conf ] && ! grep -q 'updates.simorghlinux.ir' /etc/pacman.conf; then
+    ' "$root/etc/pacman.conf" > "$root/etc/pacman.conf.simorgh-new" \
+      && mv "$root/etc/pacman.conf.simorgh-new" "$root/etc/pacman.conf"
+  elif [ -f "$root/etc/pacman.conf" ] && ! grep -q 'updates.simorghlinux.ir' "$root/etc/pacman.conf"; then
     # Older installs point at the previous custom domain, pages.dev
     # or GitHub Pages. Put updates.simorghlinux.ir first and keep
     # the rest as mirrors, so existing installs keep working.
-    if grep -q '^Server = https://simorgh.hesabist-app.ir/' /etc/pacman.conf; then
+    if grep -q '^Server = https://simorgh.hesabist-app.ir/' "$root/etc/pacman.conf"; then
       sed -i 's#^Server = https://simorgh.hesabist-app.ir/\$arch#Server = https://updates.simorghlinux.ir/$arch\nServer = https://simorgh.hesabist-app.ir/$arch#' \
-        /etc/pacman.conf
-    elif grep -q '^Server = https://simorgh-8xe.pages.dev/' /etc/pacman.conf; then
+        "$root/etc/pacman.conf"
+    elif grep -q '^Server = https://simorgh-8xe.pages.dev/' "$root/etc/pacman.conf"; then
       sed -i 's#^Server = https://simorgh-8xe.pages.dev/\$arch#Server = https://updates.simorghlinux.ir/$arch\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch#' \
-        /etc/pacman.conf
-    elif grep -q '^Server = https://mmdos32.github.io/simorgh/' /etc/pacman.conf; then
+        "$root/etc/pacman.conf"
+    elif grep -q '^Server = https://mmdos32.github.io/simorgh/' "$root/etc/pacman.conf"; then
       sed -i 's#^Server = https://mmdos32.github.io/simorgh/\$arch#Server = https://updates.simorghlinux.ir/$arch\nServer = https://simorgh.hesabist-app.ir/$arch\nServer = https://simorgh-8xe.pages.dev/$arch\nServer = https://mmdos32.github.io/simorgh/$arch#' \
-        /etc/pacman.conf
+        "$root/etc/pacman.conf"
     fi
   fi
   # Steam (Welcome gaming bundle) lives in multilib; enable it once,
   # idempotently, so the bundle installs without manual config.
-  if [ -f /etc/pacman.conf ] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
-    if grep -q '^#\[multilib\]' /etc/pacman.conf; then
-      sed -i '/^#\[multilib\]/,/^#Include = \/etc\/pacman.d\/mirrorlist/ s/^#//' /etc/pacman.conf
+  if [ -f "$root/etc/pacman.conf" ] && ! grep -q '^\[multilib\]' "$root/etc/pacman.conf"; then
+    if grep -q '^#\[multilib\]' "$root/etc/pacman.conf"; then
+      sed -i '/^#\[multilib\]/,/^#Include = \/etc\/pacman.d\/mirrorlist/ s/^#//' "$root/etc/pacman.conf"
     else
-      printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+      printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> "$root/etc/pacman.conf"
     fi
   fi
   pacman-key --populate simorgh >/dev/null 2>&1 || true
   # Firmware/microcode for other vendors must not be downloaded
   # on update. Only writes the ignore list here; removal happens
   # in simorgh-update, after its pre-update snapshot.
-  if [ -f /etc/pacman.conf ] && ! grep -q 'simorgh-hardware.conf' /etc/pacman.conf; then
-    sed -i '/^\[options\]/a Include = /etc/pacman.d/simorgh-hardware.conf' /etc/pacman.conf
+  if [ -f "$root/etc/pacman.conf" ] && ! grep -q 'simorgh-hardware.conf' "$root/etc/pacman.conf"; then
+    sed -i '/^\[options\]/a Include = /etc/pacman.d/simorgh-hardware.conf' "$root/etc/pacman.conf"
   fi
-  /usr/local/bin/simorgh-hardware --write-ignore >/dev/null 2>&1 || true
+  # Core tools moved /usr/local/bin -> /usr/bin in 0.4.2. Pacman
+  # removes the old owned copies on upgrade; drop unowned leftovers
+  # from pre-package installs too, so no stale duplicate shadows
+  # the real command.
+  for tool in simorgh-update simorgh-rollback simorgh-apply-branding \
+              simorgh-doctor simorgh-check-updates simorgh-hardware; do
+    rm -f "$root/usr/local/bin/$tool"
+  done
+  if [ -x "$root/usr/bin/simorgh-hardware" ]; then
+    SIMORGH_IGNORE_CONF="$root/etc/pacman.d/simorgh-hardware.conf" \
+      "$root/usr/bin/simorgh-hardware" --write-ignore >/dev/null 2>&1 || true
+  fi
   # VM guest agents (QEMU/KVM, GNOME Boxes, VirtualBox, VMware).
   # They only do anything inside their hypervisor.
   systemctl enable qemu-guest-agent.service spice-vdagentd.service \

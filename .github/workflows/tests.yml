@@ -1,0 +1,24 @@
+name: fast tests
+# ShellCheck, version-drift check and unit tests. Runs on every
+# push so a broken script or a version drift fails in seconds,
+# long before the manual ISO build / QEMU jobs. The same checks
+# gate the build and publish workflows.
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  fast-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+      - name: Version drift check
+        run: ./scripts/check-version.sh
+      - name: ShellCheck
+        run: ./scripts/check-shell.sh
+      - name: Unit tests
+        run: ./tests/run-unit-tests.sh

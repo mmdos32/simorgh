@@ -8,7 +8,7 @@
 # Run on Arch / in the CI container.
 # Env: SNAPSHOT=YYYY/MM/DD pins the Arch snapshot mirror for build deps.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 ROOT="$PWD"
 mkdir -p localrepo
 AUR_PKGS=(paru vazirmatn-fonts ckbcomp calamares)

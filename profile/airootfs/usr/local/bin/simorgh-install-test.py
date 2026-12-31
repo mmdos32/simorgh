@@ -854,7 +854,7 @@ def verify_common(c, root, grub, fstab):
             and os.path.exists(
                 root + "/usr/share/fastfetch/logos/simorgh.txt"))
     c.check("simorgh-update kept",
-            os.access(root + "/usr/local/bin/simorgh-update", os.X_OK))
+            os.access(root + "/usr/bin/simorgh-update", os.X_OK))
     c.check("simorgh repo in pacman.conf",
             "[simorgh]" in read_file(root + "/etc/pacman.conf"))
 
@@ -1132,7 +1132,7 @@ def verify():
         pass
     log("libalpm hooks: " + repr(sorted(hooks)))
     check("snap-pac hooks", any("snap" in h for h in hooks))
-    check("simorgh-rollback kept", os.path.exists(root + "/usr/local/bin/simorgh-rollback"))
+    check("simorgh-rollback kept", os.path.exists(root + "/usr/bin/simorgh-rollback"))
     check("snapper setup removed", not os.path.exists(
         root + "/usr/local/bin/simorgh-snapper-setup.sh"))
     check("overlayfs hook", "grub-btrfs-overlayfs" in read("/etc/mkinitcpio.conf"))

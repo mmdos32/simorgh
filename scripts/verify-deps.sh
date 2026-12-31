@@ -4,7 +4,7 @@
 # the install at unpackfs; never again.
 # Usage: ./scripts/verify-deps.sh [work_dir]
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 WORK_DIR="${1:-work}"
 ROOT="$WORK_DIR/x86_64/airootfs"
 [ -d "$ROOT" ] || { echo "airootfs not found at $ROOT" >&2; exit 1; }
@@ -30,7 +30,12 @@ for bin in usr/bin/calamares usr/bin/rsync usr/bin/unsquashfs \
            usr/local/bin/simorgh-installer \
            usr/local/bin/simorgh-install-cleanup.sh \
            usr/local/bin/simorgh-snapper-setup.sh \
-           usr/local/bin/simorgh-rollback \
+           usr/bin/simorgh-rollback \
+           usr/bin/simorgh-update \
+           usr/bin/simorgh-doctor \
+           usr/bin/simorgh-hardware \
+           usr/bin/simorgh-check-updates \
+           usr/bin/simorgh-apply-branding \
            usr/bin/snapper \
            usr/bin/simorgh-welcome \
            usr/share/applications/org.simorgh.welcome.desktop \

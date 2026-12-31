@@ -1,5 +1,9 @@
 pkgname=simorgh-core
-pkgver=0.4.1
+# System version: single source is ../../VERSION in the repo root
+# (scripts/build-packages.sh copies it next to this PKGBUILD when
+# building from a copied tree). simorgh-welcome and simorgh-keyring
+# version independently; only core carries the system version.
+pkgver="$(cat "$startdir/../../VERSION" 2>/dev/null || cat "$startdir/VERSION" 2>/dev/null || echo 0.4.2)"
 pkgrel=1
 pkgdesc="Simorgh core: branding, defaults, fastfetch logo, simorgh-update"
 arch=('any')
@@ -16,10 +20,14 @@ backup=('etc/fastfetch/config.jsonc'
 
 package() {
   cp -a "$startdir/files/." "$pkgdir/"
-  chmod 755 "$pkgdir/usr/local/bin/simorgh-update" \
-            "$pkgdir/usr/local/bin/simorgh-rollback" \
-            "$pkgdir/usr/local/bin/simorgh-apply-branding" \
-            "$pkgdir/usr/local/bin/simorgh-doctor" \
-            "$pkgdir/usr/local/bin/simorgh-check-updates" \
-            "$pkgdir/usr/local/bin/simorgh-hardware"
+  # Ship the system version so the install scriptlet (os-release,
+  # which fastfetch shows) always matches VERSION.
+  install -dm755 "$pkgdir/usr/share/simorgh"
+  printf '%s\n' "$pkgver" > "$pkgdir/usr/share/simorgh/VERSION"
+  chmod 755 "$pkgdir/usr/bin/simorgh-update" \
+            "$pkgdir/usr/bin/simorgh-rollback" \
+            "$pkgdir/usr/bin/simorgh-apply-branding" \
+            "$pkgdir/usr/bin/simorgh-doctor" \
+            "$pkgdir/usr/bin/simorgh-check-updates" \
+            "$pkgdir/usr/bin/simorgh-hardware"
 }

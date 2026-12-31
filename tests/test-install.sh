@@ -13,7 +13,7 @@
 # Virtual disks only, never physical.
 # Usage: ./tests/test-install.sh out/simorgh-*.iso [install_timeout_seconds]
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 ISO="${1:?usage: test-install.sh <iso> [timeout]}"
 TIMEOUT="${2:-2700}"
 EV=test-output/install
@@ -34,7 +34,7 @@ cp "${OVMF_CODE/CODE/VARS}" "$EV/OVMF_VARS.fd"
 ACCEL=(-cpu qemu64)
 if [ -w /dev/kvm ]; then ACCEL=(-enable-kvm -cpu host); echo "using KVM"; else echo "no KVM, TCG emulation"; fi
 GPU=(-vga std)
-if qemu-system-x86_64 -device help 2>/dev/null | grep -q 'virtio-vga'; then GPU=(-device virtio-vga); fi
+if grep -q 'virtio-vga' <<<"$(qemu-system-x86_64 -device help 2>/dev/null)"; then GPU=(-device virtio-vga); fi
 
 # Extract kernel + initramfs from the ISO for direct kernel boot.
 bsdtar -tf "$ISO" | grep -E 'vmlinuz|initramfs|ucode' || true
@@ -142,7 +142,7 @@ boot_installed() { # $1 stage letter, $2 screenshot basename or ""
     -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
     -usb -device usb-kbd \
     -display none -no-reboot \
-    -chardev socket,id=ser0,path="$EV/serial.sock",server=on,wait=off,logfile="$EV/serial-rollback-$stage.log" \
+    -chardev "socket,id=ser0,path=$EV/serial.sock,server=on,wait=off,logfile=$EV/serial-rollback-$stage.log" \
     -serial chardev:ser0 \
     -monitor unix:"$EV/monitor.sock",server,nowait &
   QPID=$!

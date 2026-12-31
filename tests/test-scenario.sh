@@ -13,7 +13,7 @@
 # Virtual disks only, never physical.
 # Usage: ./tests/test-scenario.sh out/simorgh-*.iso <scenario> [timeout]
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 ISO="${1:?usage: test-scenario.sh <iso> <scenario> [timeout]}"
 SCENARIO="${2:?usage: test-scenario.sh <iso> <scenario> [timeout]}"
 TIMEOUT="${3:-2700}"
@@ -34,7 +34,7 @@ cp "${OVMF_CODE/CODE/VARS}" "$EV/OVMF_VARS.fd"
 ACCEL=(-cpu qemu64)
 if [ -w /dev/kvm ]; then ACCEL=(-enable-kvm -cpu host); echo "using KVM"; else echo "no KVM, TCG"; fi
 GPU=(-vga std)
-if qemu-system-x86_64 -device help 2>/dev/null | grep -q 'virtio-vga'; then GPU=(-device virtio-vga); fi
+if grep -q 'virtio-vga' <<<"$(qemu-system-x86_64 -device help 2>/dev/null)"; then GPU=(-device virtio-vga); fi
 
 bsdtar -xOf "$ISO" simorgh/boot/x86_64/vmlinuz-linux > "$EV/vmlinuz"
 cat <(bsdtar -xOf "$ISO" simorgh/boot/intel-ucode.img) \
@@ -172,7 +172,7 @@ boot_installed() { # $1 stage label for serial-scenario, $2 screenshot
     -device virtio-blk-pci,drive=hd,serial=SIMORGH-TEST-DISK \
     -nic user,model=virtio-net-pci \
       -display none -no-reboot \
-    -chardev socket,id=ser0,path="$EV/serial.sock",server=on,wait=off,logfile="$EV/serial-boot-$stage.log" \
+    -chardev "socket,id=ser0,path=$EV/serial.sock,server=on,wait=off,logfile=$EV/serial-boot-$stage.log" \
     -serial chardev:ser0 \
     -monitor unix:"$EV/monitor.sock",server,nowait &
   QPID=$!

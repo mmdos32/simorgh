@@ -10,4 +10,4 @@ Target = amd-ucode
 [Action]
 Description = Checking firmware matches this hardware...
 When = PostTransaction
-Exec = /usr/local/bin/simorgh-hardware --hook
+Exec = /usr/bin/simorgh-hardware --hook

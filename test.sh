@@ -5,7 +5,7 @@
 # (serial.log + screen.png) to test-output/boot/.
 # Usage: ./test.sh out/simorgh-*.iso [timeout_seconds]
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 ISO="${1:?usage: test.sh <iso> [timeout]}"
 TIMEOUT="${2:-900}"
 mkdir -p test-output/boot
@@ -21,7 +21,7 @@ rm -f test-output/boot/serial.log test-output/boot/screen.ppm test-output/boot/s
 ACCEL=(-cpu qemu64)
 if [ -w /dev/kvm ]; then ACCEL=(-enable-kvm -cpu host); echo "using KVM"; else echo "no KVM, TCG emulation"; fi
 GPU=(-vga std)
-if qemu-system-x86_64 -device help 2>/dev/null | grep -q 'virtio-vga'; then GPU=(-device virtio-vga); fi
+if grep -q 'virtio-vga' <<<"$(qemu-system-x86_64 -device help 2>/dev/null)"; then GPU=(-device virtio-vga); fi
 echo "gpu: ${GPU[*]}"
 qemu-system-x86_64 \
   -machine q35 "${ACCEL[@]}" -m 6144 -smp 4 \

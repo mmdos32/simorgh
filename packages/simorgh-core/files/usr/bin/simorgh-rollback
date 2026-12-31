@@ -26,7 +26,11 @@ YES=0
 [ "${2:-}" = "--yes" ] && YES=1
 case "$NUM" in ''|*[!0-9]*) usage ;; esac
 
-if [ "$(id -u)" -ne 0 ]; then
+# SIMORGH_ROLLBACK_TOP points at an already-mounted btrfs top
+# level (unit tests use a plain directory tree + stubbed btrfs);
+# unset on a real system, where root and a fresh mount are used.
+TEST_TOP="${SIMORGH_ROLLBACK_TOP:-}"
+if [ -z "$TEST_TOP" ] && [ "$(id -u)" -ne 0 ]; then
   echo "simorgh-rollback: run with sudo" >&2
   exit 1
 fi
@@ -35,7 +39,9 @@ fi
 # read-only snapshot (grub-btrfs-overlayfs), so fall back to the
 # other btrfs mounts from fstab.
 UUID=""
+if [ -n "$TEST_TOP" ]; then UUID="test"; fi
 for mp in / /.snapshots /home /var/log; do
+  [ -n "$TEST_TOP" ] && break
   read -r u t <<<"$(findmnt -no UUID,FSTYPE "$mp" 2>/dev/null || true)"
   if [ "$t" = "btrfs" ] && [ -n "$u" ]; then UUID="$u"; break; fi
 done
@@ -44,14 +50,19 @@ if [ -z "$UUID" ]; then
   exit 1
 fi
 
-TOP="$(mktemp -d /run/simorgh-top.XXXXXX)"
+if [ -n "$TEST_TOP" ]; then
+  TOP="$TEST_TOP"
+else
+  TOP="$(mktemp -d /run/simorgh-top.XXXXXX)"
+fi
 cleanup() {
+  [ -n "$TEST_TOP" ] && return 0
   umount "$TOP" 2>/dev/null || true
   rmdir "$TOP" 2>/dev/null || true
 }
 trap cleanup EXIT
 
-mount -o subvolid=5 "UUID=$UUID" "$TOP"
+[ -n "$TEST_TOP" ] || mount -o subvolid=5 "UUID=$UUID" "$TOP"
 if [ ! -d "$TOP/@snapshots/$NUM/snapshot" ]; then
   echo "simorgh-rollback: snapshot $NUM not found" >&2
   ls "$TOP/@snapshots" >&2 || true

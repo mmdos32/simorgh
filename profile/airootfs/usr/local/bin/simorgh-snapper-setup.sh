@@ -24,7 +24,7 @@ skip() {
 }
 
 [ "$(stat -f -c %T /)" = "btrfs" ] || skip "root is not btrfs"
-btrfs subvolume list / 2>/dev/null | grep -q 'path @snapshots$' \
+grep -q 'path @snapshots$' <<<"$(btrfs subvolume list / 2>/dev/null)" \
   || skip "no @snapshots subvolume"
 grep -qE '[[:space:]]/\.snapshots[[:space:]]' /etc/fstab \
   || skip "no /.snapshots fstab entry"

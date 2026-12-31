@@ -4,4 +4,4 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/simorgh-check-updates
+ExecStart=/usr/bin/simorgh-check-updates

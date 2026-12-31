@@ -13,7 +13,23 @@ on:
 permissions:
   contents: write
 jobs:
+  fast-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+      - name: Version drift check
+        run: ./scripts/check-version.sh
+      - name: ShellCheck
+        run: ./scripts/check-shell.sh
+      - name: Unit tests
+        run: ./tests/run-unit-tests.sh
   publish:
+    needs: fast-tests
     runs-on: ubuntu-latest
     container:
       image: archlinux:latest
@@ -49,10 +65,21 @@ jobs:
           ls -lh
       - name: Test update path (old core -> simorgh-update -> new core)
         run: |
-          # Build an older simorgh-core 0.1.0 and install it first,
-          # like a system installed from the previous ISO.
+          # Build simorgh-core 0.4.1 as it shipped (tools in
+          # /usr/local/bin) and install it first, like a system
+          # on the previous release upgrading to 0.4.2.
           cp -a packages/simorgh-core /tmp/old-core
-          sed -i 's/^pkgver=.*/pkgver=0.1.0/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
+          sed -i 's/^pkgver=.*/pkgver=0.4.1/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
+          mkdir -p /tmp/old-core/files/usr/local/bin
+          mv /tmp/old-core/files/usr/bin/simorgh-* /tmp/old-core/files/usr/local/bin/
+          sed -i 's#usr/bin/simorgh-#usr/local/bin/simorgh-#g' /tmp/old-core/PKGBUILD
+          sed -i 's#/usr/bin/simorgh-hardware#/usr/local/bin/simorgh-hardware#g; s/echo 0.4.2/echo 0.4.1/' /tmp/old-core/simorgh-core.install
+          # 0.4.1 had no /usr/local/bin duplicate cleanup (that is
+          # new in 0.4.2); strip it from the simulated old package.
+          sed -i '/for tool in simorgh-update/,/^  done$/d' /tmp/old-core/simorgh-core.install
+          sed -i 's#/usr/bin/simorgh-hardware#/usr/local/bin/simorgh-hardware#' /tmp/old-core/files/usr/share/libalpm/hooks/simorgh-hardware.hook
+          sed -i 's#/usr/bin/simorgh-check-updates#/usr/local/bin/simorgh-check-updates#' /tmp/old-core/files/usr/lib/systemd/user/simorgh-check-updates.service
+          sed -i 's#/usr/bin/simorgh-apply-branding#/usr/local/bin/simorgh-apply-branding#' /tmp/old-core/files/etc/skel/.config/autostart/simorgh-branding.desktop
           chown -R builder:builder /tmp/old-core
           su builder -c "cd /tmp/old-core && makepkg --noconfirm -f --nodeps"
           pacman -S --noconfirm --needed fastfetch snapper pacman-contrib libnotify zram-generator
@@ -60,9 +87,14 @@ jobs:
           pacman-key --add packages/simorgh-keyring/simorgh.pub.asc
           pacman-key --lsign-key 7B3E38756D88A221F89855337A4A0EDF0A06B540
           pacman -U --noconfirm repo/x86_64/simorgh-keyring-*.pkg.tar.zst \
-            /tmp/old-core/simorgh-core-0.1.0-1-any.pkg.tar.zst
+            /tmp/old-core/simorgh-core-0.4.1-1-any.pkg.tar.zst
           pacman -Q simorgh-core | tee /tmp/before.txt
-          grep -q 'simorgh-core 0.1.0-1' /tmp/before.txt
+          grep -q 'simorgh-core 0.4.1-1' /tmp/before.txt
+          # 0.4.1 state: tools in /usr/local/bin, version 0.4.1.
+          test -x /usr/local/bin/simorgh-update
+          test -x /usr/bin/simorgh-doctor
+          test -x /usr/bin/simorgh-hardware
+          grep -q 'VERSION_ID=0.4.1' /etc/os-release
           # The core scriptlet must point at Cloudflare first.
           grep -q 'Server = https://updates.simorghlinux.ir/$arch' /etc/pacman.conf
           grep -q 'Server = https://simorgh.hesabist-app.ir/$arch' /etc/pacman.conf
@@ -75,23 +107,34 @@ jobs:
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           simorgh-update --noconfirm 2>&1 | tee /tmp/update.log
           pacman -Q simorgh-core simorgh-keyring | tee /tmp/after.txt
-          grep -q 'simorgh-core 0.4.1-1' /tmp/after.txt
+          grep -q 'simorgh-core 0.4.2-1' /tmp/after.txt
           fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
           cat /tmp/fastfetch.txt
           grep -qi 'simorgh' /tmp/fastfetch.txt
-          grep -q 'Simorgh 0.4.1' /tmp/fastfetch.txt
+          grep -q 'Simorgh 0.4.2' /tmp/fastfetch.txt
           # New in 0.3.0: doctor, update check timer, zram config.
-          test -x /usr/local/bin/simorgh-doctor
-          test -x /usr/local/bin/simorgh-check-updates
+          test -x /usr/bin/simorgh-doctor
+          test -x /usr/bin/simorgh-check-updates
           simorgh-doctor > /tmp/doctor.txt 2>&1 || true
           cat /tmp/doctor.txt
           grep -q 'simorgh-doctor:' /tmp/doctor.txt
-          grep -q 'simorgh-core 0.4.1-1 installed' /tmp/doctor.txt
+          grep -q 'simorgh-core 0.4.2-1 installed' /tmp/doctor.txt
           test -f /usr/lib/systemd/user/simorgh-check-updates.timer
           grep -q 'enable simorgh-check-updates.timer' /usr/lib/systemd/user-preset/50-simorgh.preset
           systemctl --global is-enabled simorgh-check-updates.timer
           grep -q 'zram-size = min(ram / 2, 4096)' /etc/systemd/zram-generator.conf
-          grep -q 'VERSION_ID=0.4.1' /etc/os-release
+          grep -q 'VERSION_ID=0.4.2' /etc/os-release
+          grep -qx '0.4.2' /usr/share/simorgh/VERSION
+          # New in 0.4.2: core tools moved /usr/local/bin -> /usr/bin
+          # and the upgrade left no stale duplicates behind.
+          for tool in simorgh-update simorgh-rollback simorgh-apply-branding simorgh-doctor simorgh-check-updates simorgh-hardware; do
+            test -x "/usr/bin/$tool"
+            test ! -e "/usr/local/bin/$tool"
+          done
+          test "$(command -v simorgh-update)" = /usr/bin/simorgh-update
+          test "$(command -v simorgh-rollback)" = /usr/bin/simorgh-rollback
+          grep -q 'Exec = /usr/bin/simorgh-hardware --hook' /usr/share/libalpm/hooks/simorgh-hardware.hook
+          grep -q 'ExecStart=/usr/bin/simorgh-check-updates' /usr/lib/systemd/user/simorgh-check-updates.service
           # New in 0.4.0: welcome bundles, multilib for Steam,
           # weekly pacman cache cleanup.
           grep -q '^\[multilib\]' /etc/pacman.conf
@@ -103,7 +146,7 @@ jobs:
           # firmware slimming.
           pacman -Q qemu-guest-agent spice-vdagent \
             virtualbox-guest-utils open-vm-tools
-          test -x /usr/local/bin/simorgh-hardware
+          test -x /usr/bin/simorgh-hardware
           test -f /usr/share/libalpm/hooks/simorgh-hardware.hook
           grep -q 'simorgh-hardware.conf' /etc/pacman.conf
           grep -q '^IgnorePkg =' /etc/pacman.d/simorgh-hardware.conf
