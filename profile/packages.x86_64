@@ -57,6 +57,11 @@ simorgh-keyring
 simorgh-core
 simorgh-welcome
 fastfetch
+# --- VM guest agents (QEMU/KVM, GNOME Boxes, VirtualBox, VMware) ---
+qemu-guest-agent
+spice-vdagent
+virtualbox-guest-utils
+open-vm-tools
 kirigami
 qqc2-desktop-style
 # --- Boot splash ---

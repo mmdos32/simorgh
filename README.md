@@ -48,6 +48,10 @@ That's it. A snapshot is taken first, then Arch and Simorgh update
 through pacman. No new ISO needed. Roll back with
 `sudo simorgh-rollback <number>`. Simorgh tells you when updates are
 waiting, and `simorgh-doctor` checks the system's health in one go.
+Updates only download firmware and microcode for hardware you
+actually have; `simorgh-hardware` shows what was skipped. Guest
+agents for QEMU/KVM, GNOME Boxes, VirtualBox and VMware are
+included, so Simorgh resizes and shares the clipboard in a VM.
 
 On an install older than v0.2? Enable updates once, with one command:
 

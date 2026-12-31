@@ -16,6 +16,12 @@ else
   echo "simorgh-update: no Snapper root config found, skipping snapshot"
 fi
 pacman -Syu "$@"
+# Drop firmware/microcode for hardware this machine does not
+# have, so future updates do not download it. The snapshot
+# above covers this removal too.
+if command -v simorgh-hardware >/dev/null 2>&1; then
+  simorgh-hardware --apply || echo "simorgh-update: WARNING hardware slimming failed" >&2
+fi
 echo "simorgh-update: done"
 if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
   echo "simorgh-update: the kernel was updated, reboot when ready"

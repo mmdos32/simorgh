@@ -1,1 +1,5 @@
 enable paccache.timer
+enable qemu-guest-agent.service
+enable spice-vdagentd.service
+enable vboxservice.service
+enable vmtoolsd.service
