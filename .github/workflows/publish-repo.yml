@@ -256,6 +256,13 @@ jobs:
           sed -i "s#^Server = file://.*#Server = $BASE/\$arch#" /etc/pacman.conf
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           rm -f /var/cache/pacman/pkg/simorgh-core-*.pkg.tar.zst
-          pacman -Sy --noconfirm simorgh-core
+          # GitHub Pages can briefly serve a new db with the old
+          # signature right after the gh-pages push; retry the sync.
+          for i in 1 2 3 4 5 6; do
+            pacman -Sy --noconfirm simorgh-core && break
+            echo "repo sync not ready yet ($i), retrying"
+            sleep 20
+          done
+          pacman -Q simorgh-core >/dev/null
           pacman -Q simorgh-core | tee /tmp/live-core.txt
           grep -q "simorgh-core $(cat VERSION)-1" /tmp/live-core.txt
