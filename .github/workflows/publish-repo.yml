@@ -96,8 +96,8 @@ jobs:
           cat /etc/os-release
           # 0.4.1 state: tools in /usr/local/bin, version 0.4.1.
           test -x /usr/local/bin/simorgh-update
-          test -x /usr/bin/simorgh-doctor
-          test -x /usr/bin/simorgh-hardware
+          test -x /usr/local/bin/simorgh-doctor
+          test -x /usr/local/bin/simorgh-hardware
           grep -q 'VERSION_ID=0.4.1' /etc/os-release
           # The core scriptlet must point at Cloudflare first.
           grep -q 'Server = https://updates.simorghlinux.ir/$arch' /etc/pacman.conf
