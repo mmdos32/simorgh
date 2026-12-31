@@ -25,7 +25,7 @@ build() {
   # when building from a copied tree).
   local doctor_src="$startdir/../../tools/simorgh-doctor"
   [ -d "$doctor_src" ] || doctor_src="$startdir/simorgh-doctor-src"
-  cd "$doctor_src"
+  cd "$doctor_src" || return 1
   CARGO_HOME="$srcdir/cargo" cargo build --release --locked --offline
 }
 
