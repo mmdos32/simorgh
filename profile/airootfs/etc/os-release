@@ -1,9 +1,9 @@
 NAME="Simorgh"
-PRETTY_NAME="Simorgh 0.4.2"
+PRETTY_NAME="Simorgh 0.4.2.1"
 ID=simorgh
 ID_LIKE=arch
-VERSION="0.4.2"
-VERSION_ID=0.4.2
+VERSION="0.4.2.1"
+VERSION_ID=0.4.2.1
 BUILD_ID=rolling
 ANSI_COLOR="38;2;245;158;11"
 HOME_URL="https://github.com/mmdos32/simorgh"

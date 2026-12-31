@@ -24,7 +24,7 @@ sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
 # incomplete (no kconfig/ki18n/solid/polkit-qt6/python-yaml), so install
 # the full set up front instead of trusting makepkg --syncdeps alone.
 # cmake/qt6-base are for simorgh-welcome.
-pacman -Sy --noconfirm --needed base-devel git sudo cmake \
+pacman -Sy --noconfirm --needed base-devel git sudo cmake rust \
   kconfig kcoreaddons ki18n kiconthemes kio solid kpmcore polkit-qt6 \
   boost qt6-base qt6-declarative qt6-svg qt6-tools qt6-translations \
   extra-cmake-modules ninja libglvnd yaml-cpp libpwquality \

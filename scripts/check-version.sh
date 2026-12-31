@@ -15,8 +15,8 @@ bad() { echo "DRIFT: $*"; fail=1; }
 
 version="$(cat VERSION)"
 case "$version" in
-  [0-9]*.[0-9]*.[0-9]*) ;;
-  *) bad "VERSION '$version' is not X.Y.Z" ;;
+  [0-9]*.[0-9]*.[0-9]*.[0-9]*|[0-9]*.[0-9]*.[0-9]*) ;;
+  *) bad "VERSION '$version' is not X.Y.Z[.W]" ;;
 esac
 echo "system version: $version"
 
@@ -35,7 +35,7 @@ grep -q 'usr/share/simorgh/VERSION' packages/simorgh-core/PKGBUILD \
 # VERSION file; its damaged-package fallback must match too.
 grep -q 'usr/share/simorgh/VERSION' packages/simorgh-core/simorgh-core.install \
   || bad "simorgh-core.install does not read shipped VERSION"
-fallback="$(grep -oE 'echo [0-9]+\.[0-9]+\.[0-9]+' \
+fallback="$(grep -oE 'echo [0-9]+(\.[0-9]+)+' \
   packages/simorgh-core/simorgh-core.install | head -1 | awk '{print $2}')"
 [ "$fallback" = "$version" ] \
   || bad "simorgh-core.install fallback '$fallback' != VERSION '$version'"
@@ -67,12 +67,21 @@ grep -q 'cat VERSION' build.sh \
 
 # Core tools live in /usr/bin, not /usr/local/bin.
 for tool in simorgh-update simorgh-rollback simorgh-apply-branding \
-            simorgh-doctor simorgh-check-updates simorgh-hardware; do
+            simorgh-check-updates simorgh-hardware; do
   [ -f "packages/simorgh-core/files/usr/bin/$tool" ] \
     || bad "core tool missing from usr/bin: $tool"
   [ ! -e "packages/simorgh-core/files/usr/local/bin/$tool" ] \
     || bad "core tool still in usr/local/bin: $tool"
 done
+
+# simorgh-doctor is a Rust binary built from tools/simorgh-doctor,
+# installed to /usr/bin by the PKGBUILD (not a shipped script).
+[ -f tools/simorgh-doctor/src/main.rs ] \
+  || bad "Rust simorgh-doctor source missing"
+grep -q 'usr/bin/simorgh-doctor' packages/simorgh-core/PKGBUILD \
+  || bad "PKGBUILD does not install simorgh-doctor to usr/bin"
+[ ! -e packages/simorgh-core/files/usr/bin/simorgh-doctor ] \
+  || bad "bash simorgh-doctor still shipped in files/usr/bin"
 
 if [ "$fail" -ne 0 ]; then
   echo "VERSION CHECK FAILED"

@@ -14,6 +14,11 @@ for pkg in simorgh-keyring simorgh-core simorgh-welcome; do
   cp -a "$ROOT/packages/$pkg" "/tmp/build-$pkg"
   # simorgh-core reads the system version from VERSION (repo root).
   cp "$ROOT/VERSION" "/tmp/build-$pkg/VERSION"
+  # simorgh-core builds simorgh-doctor from tools/simorgh-doctor.
+  if [ "$pkg" = simorgh-core ]; then
+    cp -a "$ROOT/tools/simorgh-doctor" "/tmp/build-$pkg/simorgh-doctor-src"
+    rm -rf "/tmp/build-$pkg/simorgh-doctor-src/target"
+  fi
   # simorgh-welcome builds from the welcome/ source tree.
   if [ "$pkg" = simorgh-welcome ]; then
     mkdir -p /tmp/build-simorgh-welcome-src

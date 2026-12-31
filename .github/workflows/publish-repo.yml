@@ -28,6 +28,8 @@ jobs:
         run: ./scripts/check-shell.sh
       - name: Unit tests
         run: ./tests/run-unit-tests.sh
+      - name: Rust doctor (fmt, clippy, tests)
+        run: ./scripts/check-rust.sh
   publish:
     needs: fast-tests
     runs-on: ubuntu-latest
@@ -43,7 +45,7 @@ jobs:
           grep -q '^DisableDownloadTimeout' /etc/pacman.conf || sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
           pacman -Sy --noconfirm --needed archlinux-keyring
           pacman -S --noconfirm --needed base-devel git sudo cmake ninja \
-            qt6-base qt6-declarative kirigami qqc2-desktop-style gnupg
+            qt6-base qt6-declarative kirigami qqc2-desktop-style gnupg rust
           useradd -m builder || true
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
           chmod 440 /etc/sudoers.d/builder
@@ -66,21 +68,19 @@ jobs:
       - name: Test update path (old core -> simorgh-update -> new core)
         run: |
           set -x
-          # Build simorgh-core 0.4.1 as it shipped (tools in
-          # /usr/local/bin) and install it first, like a system
-          # on the previous release upgrading to 0.4.2.
+          # Build simorgh-core 0.4.2 as it shipped (bash doctor,
+          # tools in /usr/bin) and install it first, like a system
+          # on the previous release upgrading to 0.4.2.1.
           cp -a packages/simorgh-core /tmp/old-core
-          sed -i 's/^pkgver=.*/pkgver=0.4.1/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
-          mkdir -p /tmp/old-core/files/usr/local/bin
-          mv /tmp/old-core/files/usr/bin/simorgh-* /tmp/old-core/files/usr/local/bin/
-          sed -i 's#usr/bin/simorgh-#usr/local/bin/simorgh-#g' /tmp/old-core/PKGBUILD
-          sed -i 's#/usr/bin/simorgh-hardware#/usr/local/bin/simorgh-hardware#g; s/echo 0.4.2/echo 0.4.1/' /tmp/old-core/simorgh-core.install
-          # 0.4.1 had no /usr/local/bin duplicate cleanup (that is
-          # new in 0.4.2); strip it from the simulated old package.
-          sed -i '/for tool in simorgh-update/,/^  done$/d' /tmp/old-core/simorgh-core.install
-          sed -i 's#/usr/bin/simorgh-hardware#/usr/local/bin/simorgh-hardware#' /tmp/old-core/files/usr/share/libalpm/hooks/simorgh-hardware.hook
-          sed -i 's#/usr/bin/simorgh-check-updates#/usr/local/bin/simorgh-check-updates#' /tmp/old-core/files/usr/lib/systemd/user/simorgh-check-updates.service
-          sed -i 's#/usr/bin/simorgh-apply-branding#/usr/local/bin/simorgh-apply-branding#' /tmp/old-core/files/etc/skel/.config/autostart/simorgh-branding.desktop
+          sed -i 's/^pkgver=.*/pkgver=0.4.2/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
+          sed -i "s/^arch=.*/arch=('any')/; /^makedepends=/d" /tmp/old-core/PKGBUILD
+          # 0.4.2 had no Rust build; doctor was a bash script.
+          sed -i '/^build() {/,/^}/d' /tmp/old-core/PKGBUILD
+          sed -i '/doctor_src=/d; /install -Dm755/d; /pkgdir\/usr\/bin\/simorgh-doctor/d' /tmp/old-core/PKGBUILD
+          printf '#!/usr/bin/env bash\necho "simorgh-doctor: checking this system"\n' \
+            > /tmp/old-core/files/usr/bin/simorgh-doctor
+          chmod 755 /tmp/old-core/files/usr/bin/simorgh-doctor
+          sed -i 's/echo 0.4.2.1/echo 0.4.2/' /tmp/old-core/simorgh-core.install
           chown -R builder:builder /tmp/old-core
           su builder -c "cd /tmp/old-core && makepkg --noconfirm -f --nodeps"
           pacman -S --noconfirm --needed fastfetch snapper pacman-contrib libnotify zram-generator
@@ -88,17 +88,17 @@ jobs:
           pacman-key --add packages/simorgh-keyring/simorgh.pub.asc
           pacman-key --lsign-key 7B3E38756D88A221F89855337A4A0EDF0A06B540
           pacman -U --noconfirm repo/x86_64/simorgh-keyring-*.pkg.tar.zst \
-            /tmp/old-core/simorgh-core-0.4.1-1-any.pkg.tar.zst
+            /tmp/old-core/simorgh-core-0.4.2-1-any.pkg.tar.zst
           pacman -Q simorgh-core | tee /tmp/before.txt
-          grep -q 'simorgh-core 0.4.1-1' /tmp/before.txt
+          grep -q 'simorgh-core 0.4.2-1' /tmp/before.txt
           ls -l /usr/local/bin/simorgh-* /usr/bin/simorgh-* || true
           pacman -Ql simorgh-core | grep -E 'bin/simorgh' || true
           cat /etc/os-release
-          # 0.4.1 state: tools in /usr/local/bin, version 0.4.1.
-          test -x /usr/local/bin/simorgh-update
-          test -x /usr/local/bin/simorgh-doctor
-          test -x /usr/local/bin/simorgh-hardware
-          grep -q 'VERSION_ID=0.4.1' /etc/os-release
+          # 0.4.2 state: bash doctor in /usr/bin, version 0.4.2.
+          test -x /usr/bin/simorgh-update
+          test -x /usr/bin/simorgh-doctor
+          head -1 /usr/bin/simorgh-doctor | grep -q '^#!'
+          grep -q 'VERSION_ID=0.4.2' /etc/os-release
           # The core scriptlet must point at Cloudflare first.
           grep -q 'Server = https://updates.simorghlinux.ir/$arch' /etc/pacman.conf
           grep -q 'Server = https://simorgh.hesabist-app.ir/$arch' /etc/pacman.conf
@@ -111,26 +111,27 @@ jobs:
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           simorgh-update --noconfirm 2>&1 | tee /tmp/update.log
           pacman -Q simorgh-core simorgh-keyring | tee /tmp/after.txt
-          grep -q 'simorgh-core 0.4.2-1' /tmp/after.txt
+          grep -q 'simorgh-core 0.4.2.1-1' /tmp/after.txt
           fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
           cat /tmp/fastfetch.txt
           grep -qi 'simorgh' /tmp/fastfetch.txt
-          grep -q 'Simorgh 0.4.2' /tmp/fastfetch.txt
+          grep -q 'Simorgh 0.4.2.1' /tmp/fastfetch.txt
           # New in 0.3.0: doctor, update check timer, zram config.
           test -x /usr/bin/simorgh-doctor
           test -x /usr/bin/simorgh-check-updates
           simorgh-doctor > /tmp/doctor.txt 2>&1 || true
           cat /tmp/doctor.txt
           grep -q 'simorgh-doctor:' /tmp/doctor.txt
-          grep -q 'simorgh-core 0.4.2-1 installed' /tmp/doctor.txt
+          grep -q 'simorgh-core 0.4.2.1-1 installed' /tmp/doctor.txt
           test -f /usr/lib/systemd/user/simorgh-check-updates.timer
           grep -q 'enable simorgh-check-updates.timer' /usr/lib/systemd/user-preset/50-simorgh.preset
           systemctl --global is-enabled simorgh-check-updates.timer
           grep -q 'zram-size = min(ram / 2, 4096)' /etc/systemd/zram-generator.conf
-          grep -q 'VERSION_ID=0.4.2' /etc/os-release
-          grep -qx '0.4.2' /usr/share/simorgh/VERSION
-          # New in 0.4.2: core tools moved /usr/local/bin -> /usr/bin
-          # and the upgrade left no stale duplicates behind.
+          grep -q 'VERSION_ID=0.4.2.1' /etc/os-release
+          grep -qx '0.4.2.1' /usr/share/simorgh/VERSION
+          # New in 0.4.2.1: simorgh-doctor is a Rust binary.
+          test "$(head -c 4 /usr/bin/simorgh-doctor)" = "$(printf '\177ELF')"
+          # Core tools live in /usr/bin; no stale duplicates.
           for tool in simorgh-update simorgh-rollback simorgh-apply-branding simorgh-doctor simorgh-check-updates simorgh-hardware; do
             test -x "/usr/bin/$tool"
             test ! -e "/usr/local/bin/$tool"

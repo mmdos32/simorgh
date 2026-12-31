@@ -8,7 +8,7 @@ _simorgh_setup() {
   # System version ships in the package (from repo-root VERSION);
   # fastfetch shows it via os-release. Fallback is only for a
   # damaged package and is drift-checked against VERSION in CI.
-  version="$(cat "$root/usr/share/simorgh/VERSION" 2>/dev/null || echo 0.4.2)"
+  version="$(cat "$root/usr/share/simorgh/VERSION" 2>/dev/null || echo 0.4.2.1)"
   cat > "$root/etc/os-release" <<OSREL
 NAME="Simorgh"
 PRETTY_NAME="Simorgh $version"

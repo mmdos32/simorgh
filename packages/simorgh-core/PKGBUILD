@@ -3,10 +3,11 @@ pkgname=simorgh-core
 # (scripts/build-packages.sh copies it next to this PKGBUILD when
 # building from a copied tree). simorgh-welcome and simorgh-keyring
 # version independently; only core carries the system version.
-pkgver="$(cat "$startdir/../../VERSION" 2>/dev/null || cat "$startdir/VERSION" 2>/dev/null || echo 0.4.2)"
+pkgver="$(cat "$startdir/../../VERSION" 2>/dev/null || cat "$startdir/VERSION" 2>/dev/null || echo 0.4.2.1)"
 pkgrel=1
 pkgdesc="Simorgh core: branding, defaults, fastfetch logo, simorgh-update"
-arch=('any')
+arch=('x86_64')
+makedepends=('rust')
 url="https://github.com/mmdos32/simorgh"
 license=('MIT')
 depends=('simorgh-keyring' 'fastfetch' 'snapper' 'pacman-contrib'
@@ -18,8 +19,22 @@ backup=('etc/fastfetch/config.jsonc'
         'etc/sddm.conf.d/20-simorgh-theme.conf'
         'etc/systemd/zram-generator.conf')
 
+build() {
+  # simorgh-doctor is Rust (tools/simorgh-doctor in the repo;
+  # scripts/build-packages.sh copies it next to this PKGBUILD
+  # when building from a copied tree).
+  local doctor_src="$startdir/../../tools/simorgh-doctor"
+  [ -d "$doctor_src" ] || doctor_src="$startdir/simorgh-doctor-src"
+  cd "$doctor_src"
+  CARGO_HOME="$srcdir/cargo" cargo build --release --locked --offline
+}
+
 package() {
   cp -a "$startdir/files/." "$pkgdir/"
+  local doctor_src="$startdir/../../tools/simorgh-doctor"
+  [ -d "$doctor_src" ] || doctor_src="$startdir/simorgh-doctor-src"
+  install -Dm755 "$doctor_src/target/release/simorgh-doctor" \
+    "$pkgdir/usr/bin/simorgh-doctor"
   # Ship the system version so the install scriptlet (os-release,
   # which fastfetch shows) always matches VERSION.
   install -dm755 "$pkgdir/usr/share/simorgh"
@@ -27,7 +42,6 @@ package() {
   chmod 755 "$pkgdir/usr/bin/simorgh-update" \
             "$pkgdir/usr/bin/simorgh-rollback" \
             "$pkgdir/usr/bin/simorgh-apply-branding" \
-            "$pkgdir/usr/bin/simorgh-doctor" \
             "$pkgdir/usr/bin/simorgh-check-updates" \
             "$pkgdir/usr/bin/simorgh-hardware"
 }

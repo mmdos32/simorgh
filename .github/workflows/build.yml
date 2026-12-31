@@ -23,6 +23,8 @@ jobs:
         run: ./scripts/check-shell.sh
       - name: Unit tests
         run: ./tests/run-unit-tests.sh
+      - name: Rust doctor (fmt, clippy, tests)
+        run: ./scripts/check-rust.sh
   build:
     needs: fast-tests
     runs-on: ubuntu-latest

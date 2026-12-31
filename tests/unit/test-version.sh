@@ -18,7 +18,8 @@ fi
 mkdir -p "$TMP/tree/packages/simorgh-core" \
   "$TMP/tree/packages/simorgh-core/files/etc/fastfetch" \
   "$TMP/tree/packages/simorgh-core/files/usr/bin" \
-  "$TMP/tree/profile/airootfs/etc"
+  "$TMP/tree/profile/airootfs/etc" \
+  "$TMP/tree/tools/simorgh-doctor/src"
 cp VERSION build.sh "$TMP/tree/"
 cp packages/simorgh-core/PKGBUILD packages/simorgh-core/simorgh-core.install \
   "$TMP/tree/packages/simorgh-core/"
@@ -26,8 +27,9 @@ cp packages/simorgh-core/files/etc/fastfetch/config.jsonc \
   "$TMP/tree/packages/simorgh-core/files/etc/fastfetch/"
 cp profile/profiledef.sh "$TMP/tree/profile/"
 cp profile/airootfs/etc/os-release "$TMP/tree/profile/airootfs/etc/"
+cp tools/simorgh-doctor/src/main.rs "$TMP/tree/tools/simorgh-doctor/src/"
 for tool in simorgh-update simorgh-rollback simorgh-apply-branding \
-            simorgh-doctor simorgh-check-updates simorgh-hardware; do
+            simorgh-check-updates simorgh-hardware; do
   touch "$TMP/tree/packages/simorgh-core/files/usr/bin/$tool"
 done
 
@@ -58,6 +60,7 @@ else
   echo "ok   drift: stale os-release fails"
 fi
 cp profile/airootfs/etc/os-release "$TMP/tree/profile/airootfs/etc/"
+cp tools/simorgh-doctor/src/main.rs "$TMP/tree/tools/simorgh-doctor/src/"
 
 # Drift 3: core tool back in /usr/local/bin.
 mkdir -p "$TMP/tree/packages/simorgh-core/files/usr/local/bin"
