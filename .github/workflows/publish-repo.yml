@@ -191,11 +191,13 @@ jobs:
           See <a href="https://github.com/mmdos32/simorgh">github.com/mmdos32/simorgh</a>.</p>
           HTML
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::warning::CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID secrets missing; Cloudflare Pages deploy skipped"
+            echo "::warning::CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID secrets missing; Cloudflare Pages deploy skipped, sync it manually"
+            echo "CF_DEPLOYED=0" >> "$GITHUB_ENV"
             exit 0
           fi
           npm install -g wrangler@4
           wrangler pages deploy repo --project-name simorgh --branch main
+          echo "CF_DEPLOYED=1" >> "$GITHUB_ENV"
       - name: Publish repo to gh-pages branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -213,22 +215,42 @@ jobs:
           git add -A
           git commit -qm "publish simorgh package repo"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/mmdos32/simorgh.git" HEAD:gh-pages
-      - name: Verify Cloudflare repo serves signed database
+      - name: Verify published repo serves signed database
         run: |
-          curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db -o /tmp/cf-simorgh.db
-          curl -fsSL https://simorgh-8xe.pages.dev/x86_64/simorgh.db.sig -o /tmp/cf-simorgh.db.sig
-          curl -fsSL https://updates.simorghlinux.ir/enable-updates.sh -o /tmp/cf-enable-updates.sh
-          curl -fsSL https://simorgh.hesabist-app.ir/enable-updates.sh -o /tmp/cf-enable-updates-mirror.sh
-          cmp /tmp/cf-enable-updates.sh /tmp/cf-enable-updates-mirror.sh
-          grep -q '7B3E38756D88A221F89855337A4A0EDF0A06B540' /tmp/cf-enable-updates.sh
-          sh -n /tmp/cf-enable-updates.sh
+          # With Cloudflare secrets the primary is verified live.
+          # Without them Cloudflare is synced manually after this
+          # run, so verify the gh-pages mirror this run published
+          # (same files) instead of failing on the stale primary.
+          if [ "${CF_DEPLOYED:-0}" = "1" ]; then
+            BASE=https://simorgh-8xe.pages.dev
+            curl -fsSL https://updates.simorghlinux.ir/enable-updates.sh -o /tmp/enable-updates.sh
+            curl -fsSL https://simorgh.hesabist-app.ir/enable-updates.sh -o /tmp/enable-updates-mirror.sh
+            cmp /tmp/enable-updates.sh /tmp/enable-updates-mirror.sh
+          else
+            echo "::warning::Cloudflare not deployed by CI; verifying gh-pages mirror, Cloudflare sync still pending"
+            BASE=https://mmdos32.github.io/simorgh
+            # GitHub Pages can lag a minute behind the gh-pages push.
+            for i in 1 2 3 4 5 6; do
+              curl -fsSL "$BASE/enable-updates.sh" -o /tmp/enable-updates.sh \
+                && cmp -s /tmp/enable-updates.sh scripts/enable-updates.sh && break
+              echo "waiting for GitHub Pages to serve the new repo ($i)"
+              sleep 20
+            done
+            cmp /tmp/enable-updates.sh scripts/enable-updates.sh
+          fi
+          curl -fsSL "$BASE/x86_64/simorgh.db" -o /tmp/simorgh.db
+          curl -fsSL "$BASE/x86_64/simorgh.db.sig" -o /tmp/simorgh.db.sig
+          grep -q '7B3E38756D88A221F89855337A4A0EDF0A06B540' /tmp/enable-updates.sh
+          sh -n /tmp/enable-updates.sh
           export GNUPGHOME="$(mktemp -d)"; chmod 700 "$GNUPGHOME"
           gpg --batch --import packages/simorgh-keyring/simorgh.pub.asc
-          gpg --batch --verify /tmp/cf-simorgh.db.sig /tmp/cf-simorgh.db
-          tar -tzf /tmp/cf-simorgh.db
-          # Prove pacman can install simorgh-core from Cloudflare.
-          sed -i 's#^Server = file://.*#Server = https://simorgh-8xe.pages.dev/$arch#' /etc/pacman.conf
+          gpg --batch --verify /tmp/simorgh.db.sig /tmp/simorgh.db
+          tar -tzf /tmp/simorgh.db | tee /tmp/db-list.txt
+          grep -q "simorgh-core-$(cat VERSION)-1" /tmp/db-list.txt
+          # Prove pacman can install simorgh-core from the repo.
+          sed -i "s#^Server = file://.*#Server = $BASE/\$arch#" /etc/pacman.conf
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           rm -f /var/cache/pacman/pkg/simorgh-core-*.pkg.tar.zst
           pacman -Sy --noconfirm simorgh-core
-          pacman -Q simorgh-core
+          pacman -Q simorgh-core | tee /tmp/live-core.txt
+          grep -q "simorgh-core $(cat VERSION)-1" /tmp/live-core.txt
