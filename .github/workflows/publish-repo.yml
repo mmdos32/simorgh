@@ -135,8 +135,8 @@ jobs:
             test -x "/usr/bin/$tool"
             test ! -e "/usr/local/bin/$tool"
           done
-          test "$(command -v simorgh-update)" = /usr/bin/simorgh-update
-          test "$(command -v simorgh-rollback)" = /usr/bin/simorgh-rollback
+          test "$(readlink -f "$(command -v simorgh-update)")" = /usr/bin/simorgh-update
+          test "$(readlink -f "$(command -v simorgh-rollback)")" = /usr/bin/simorgh-rollback
           grep -q 'Exec = /usr/bin/simorgh-hardware --hook' /usr/share/libalpm/hooks/simorgh-hardware.hook
           grep -q 'ExecStart=/usr/bin/simorgh-check-updates' /usr/lib/systemd/user/simorgh-check-updates.service
           # New in 0.4.0: welcome bundles, multilib for Steam,
