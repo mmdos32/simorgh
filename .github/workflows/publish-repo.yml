@@ -65,6 +65,7 @@ jobs:
           ls -lh
       - name: Test update path (old core -> simorgh-update -> new core)
         run: |
+          set -x
           # Build simorgh-core 0.4.1 as it shipped (tools in
           # /usr/local/bin) and install it first, like a system
           # on the previous release upgrading to 0.4.2.
@@ -90,6 +91,9 @@ jobs:
             /tmp/old-core/simorgh-core-0.4.1-1-any.pkg.tar.zst
           pacman -Q simorgh-core | tee /tmp/before.txt
           grep -q 'simorgh-core 0.4.1-1' /tmp/before.txt
+          ls -l /usr/local/bin/simorgh-* /usr/bin/simorgh-* || true
+          pacman -Ql simorgh-core | grep -E 'bin/simorgh' || true
+          cat /etc/os-release
           # 0.4.1 state: tools in /usr/local/bin, version 0.4.1.
           test -x /usr/local/bin/simorgh-update
           test -x /usr/bin/simorgh-doctor
