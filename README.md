@@ -20,16 +20,19 @@ virtualization, creator and backup bundles included.
 
 ## Download and install
 
-Grab the ISO from
-[Releases](https://github.com/mmdos32/simorgh/releases). GitHub caps
-release files at 2 GB, so the ISO ships in two parts. No drama: run
-the `download-simorgh.sh` script from the release and it downloads
-both parts, joins them, and checks the hash. Or do it by hand:
+Grab the ISO, one file:
+
+**[Download Simorgh ISO](https://downloads.simorghlinux.ir/simorgh-2026.12.24-x86_64.iso)**
+
+Check it against the
+[sha256](https://downloads.simorghlinux.ir/simorgh-2026.12.24-x86_64.iso.sha256):
 
 ```sh
-cat simorgh-2026.12.24-x86_64.iso.part-00 simorgh-2026.12.24-x86_64.iso.part-01 > simorgh-2026.12.24-x86_64.iso
 sha256sum -c simorgh-2026.12.24-x86_64.iso.sha256
 ```
+
+The same ISO is mirrored on
+[Releases](https://github.com/mmdos32/simorgh/releases).
 
 Write it to a USB stick, boot with UEFI, and hit "Install Simorgh".
 UEFI only; Secure Boot must be off. The NVIDIA driver installs after
