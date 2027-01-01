@@ -317,41 +317,83 @@ fn check_kernel(report: &mut Report) {
     }
 }
 
-/// Boot files grub.cfg loads via initrd lines, in order.
-fn grub_initrd_files(cfg: &str) -> Vec<&str> {
+/// Boot files a GRUB config loads via linux/initrd lines, in
+/// order. Snapshot entries can point inside a snapshot subvolume
+/// (/@snapshots/...); those live on the btrfs root, not on the
+/// boot partition, so only plain boot-partition paths are kept.
+fn grub_boot_files(cfg: &str) -> Vec<&str> {
     cfg.lines()
         .filter_map(|line| {
             let mut parts = line.split_whitespace();
             match parts.next() {
                 Some("initrd") => Some(parts.collect::<Vec<_>>()),
+                Some("linux") => Some(parts.take(1).collect::<Vec<_>>()),
                 _ => None,
             }
         })
         .flatten()
+        .filter(|f| f.starts_with('/') && !f.contains("@snapshots") && !f.contains("/snapshot/"))
         .collect()
+}
+
+/// True when the snapshots directory holds at least one numbered
+/// snapshot, so the GRUB snapshots submenu should exist.
+fn snapshots_exist(dir: &Path) -> bool {
+    fs::read_dir(dir)
+        .map(|entries| {
+            entries.flatten().any(|e| {
+                e.file_name()
+                    .to_str()
+                    .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            })
+        })
+        .unwrap_or(false)
 }
 
 fn check_boot_files(report: &mut Report) {
     // A stale initrd line (e.g. a removed microcode image) makes
     // GRUB abort the boot, so every referenced file must exist.
+    // The snapshot entries live in grub-btrfs.cfg, not grub.cfg,
+    // so both files are checked; a missing snapshots submenu
+    // while snapshots exist means the recovery path is gone.
     let cfg_path =
         std::env::var("SIMORGH_GRUB_CFG").unwrap_or_else(|_| "/boot/grub/grub.cfg".to_string());
     let boot_root = std::env::var("SIMORGH_BOOT_ROOT").unwrap_or_else(|_| "/boot".to_string());
+    let btrfs_cfg_path = std::env::var("SIMORGH_GRUB_BTRFS_CFG").unwrap_or_else(|_| {
+        Path::new(&cfg_path)
+            .parent()
+            .map(|d| d.join("grub-btrfs.cfg").display().to_string())
+            .unwrap_or_else(|| "/boot/grub/grub-btrfs.cfg".to_string())
+    });
+    let snapshots_dir =
+        std::env::var("SIMORGH_SNAPSHOTS_DIR").unwrap_or_else(|_| "/.snapshots".to_string());
     let Ok(cfg) = fs::read_to_string(&cfg_path) else {
         report.warn("grub.cfg not found, boot files not checked".to_string());
         return;
     };
-    let missing: Vec<&str> = grub_initrd_files(&cfg)
+    let btrfs_cfg = fs::read_to_string(&btrfs_cfg_path).unwrap_or_default();
+    let missing: Vec<&str> = grub_boot_files(&cfg)
         .into_iter()
+        .chain(grub_boot_files(&btrfs_cfg))
         .filter(|f| !Path::new(&format!("{boot_root}{f}")).exists())
         .collect();
     if missing.is_empty() {
         report.ok("every boot file in grub.cfg exists".to_string());
     } else {
         report.fail(format!(
-            "grub.cfg references missing boot file(s): {} (run: sudo grub-mkconfig -o /boot/grub/grub.cfg)",
+            "GRUB config references missing boot file(s): {} (run: sudo grub-mkconfig -o /boot/grub/grub.cfg)",
             missing.join(" ")
         ));
+    }
+    if snapshots_exist(Path::new(&snapshots_dir)) {
+        if cfg.contains("Simorgh snapshots") && btrfs_cfg.contains("menuentry") {
+            report.ok("GRUB snapshots submenu present".to_string());
+        } else {
+            report.warn(
+                "snapshots exist but GRUB snapshots submenu is missing (run: sudo simorgh-update)"
+                    .to_string(),
+            );
+        }
     }
 }
 
@@ -440,13 +482,39 @@ mod tests {
     }
 
     #[test]
-    fn grub_initrd_files_parses() {
+    fn grub_boot_files_parses() {
         let cfg = "menuentry 'Simorgh' {\n  linux /vmlinuz-linux root=UUID=x\n  initrd /intel-ucode.img /amd-ucode.img /initramfs-linux.img\n}\n";
         assert_eq!(
-            grub_initrd_files(cfg),
-            ["/intel-ucode.img", "/amd-ucode.img", "/initramfs-linux.img"]
+            grub_boot_files(cfg),
+            [
+                "/vmlinuz-linux",
+                "/intel-ucode.img",
+                "/amd-ucode.img",
+                "/initramfs-linux.img"
+            ]
         );
-        assert!(grub_initrd_files("").is_empty());
+        assert!(grub_boot_files("").is_empty());
+    }
+
+    #[test]
+    fn grub_boot_files_skips_snapshot_paths() {
+        let cfg = "menuentry 'snap' {\n  linux /@snapshots/1/snapshot/boot/vmlinuz-linux root=UUID=x\n  initrd /intel-ucode.img /initramfs-linux.img\n}\n";
+        assert_eq!(
+            grub_boot_files(cfg),
+            ["/intel-ucode.img", "/initramfs-linux.img"]
+        );
+    }
+
+    #[test]
+    fn snapshots_exist_needs_numbered_entry() {
+        let dir = std::env::temp_dir().join("simorgh-doctor-snap-test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("1")).unwrap();
+        assert!(snapshots_exist(&dir));
+        fs::remove_dir_all(dir.join("1")).unwrap();
+        assert!(!snapshots_exist(&dir));
+        let _ = fs::remove_dir_all(&dir);
+        assert!(!snapshots_exist(Path::new("/nonexistent-simorgh")));
     }
 
     #[test]

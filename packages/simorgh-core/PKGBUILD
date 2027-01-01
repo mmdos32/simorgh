@@ -3,7 +3,7 @@ pkgname=simorgh-core
 # (scripts/build-packages.sh copies it next to this PKGBUILD when
 # building from a copied tree). simorgh-welcome and simorgh-keyring
 # version independently; only core carries the system version.
-pkgver="$(cat "$startdir/../../VERSION" 2>/dev/null || cat "$startdir/VERSION" 2>/dev/null || echo 0.4.3)"
+pkgver="$(cat "$startdir/../../VERSION" 2>/dev/null || cat "$startdir/VERSION" 2>/dev/null || echo 0.4.4)"
 pkgrel=1
 pkgdesc="Simorgh core: branding, defaults, fastfetch logo, simorgh-update"
 arch=('x86_64')

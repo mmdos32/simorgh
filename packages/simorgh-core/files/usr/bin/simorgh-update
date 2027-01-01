@@ -23,17 +23,33 @@ pacman -Syu "$@"
 # list during the upgrade above, so install them explicitly now.
 pacman -S --needed --noconfirm amd-ucode intel-ucode \
   || echo "simorgh-update: WARNING microcode install failed" >&2
-# Boot safety: every file grub.cfg loads must exist. A stale
-# initrd line (e.g. a microcode image removed by an older
-# release) makes GRUB abort the boot; regenerate the config
-# instead of leaving an unbootable system behind.
+# Boot safety: every file GRUB loads must exist, in grub.cfg and
+# in grub-btrfs.cfg (the snapshot entries). A stale initrd line
+# (e.g. a microcode image removed by an older release) makes
+# GRUB abort the boot. Also regenerate when snapshots exist but
+# the snapshots submenu is missing, so the recovery path is
+# never silently gone. Regenerating grub.cfg also rebuilds
+# grub-btrfs.cfg via the grub-btrfs hook.
 if [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null 2>&1; then
-  missing=0
-  for f in $(awk '/^[[:space:]]*initrd[[:space:]]/ {for (i=2;i<=NF;i++) print $i}' /boot/grub/grub.cfg); do
-    [ -e "/boot$f" ] || missing=1
+  regen=0
+  for cfg in /boot/grub/grub.cfg /boot/grub/grub-btrfs.cfg; do
+    [ -f "$cfg" ] || continue
+    for f in $(awk '/^[[:space:]]*initrd[[:space:]]/ {for (i=2;i<=NF;i++) print $i}
+                     /^[[:space:]]*linux[[:space:]]/ {print $2}' "$cfg"); do
+      case "$f" in
+        /*@snapshots*|*/snapshot/*) continue ;;
+        /*) [ -e "/boot$f" ] || regen=1 ;;
+      esac
+    done
   done
-  if [ "$missing" -eq 1 ]; then
-    echo "simorgh-update: grub.cfg references a missing boot file, regenerating it"
+  if ls -d /.snapshots/[0-9]* >/dev/null 2>&1; then
+    grep -q 'Simorgh snapshots' /boot/grub/grub.cfg || regen=1
+    grep -q 'menuentry' /boot/grub/grub-btrfs.cfg 2>/dev/null || regen=1
+    # Keep the daemon that refreshes snapshot entries enabled.
+    systemctl enable grub-btrfsd.service >/dev/null 2>&1 || true
+  fi
+  if [ "$regen" -eq 1 ]; then
+    echo "simorgh-update: GRUB config is stale or snapshots submenu is missing, regenerating it"
     grub-mkconfig -o /boot/grub/grub.cfg \
       || echo "simorgh-update: WARNING grub-mkconfig failed" >&2
   fi

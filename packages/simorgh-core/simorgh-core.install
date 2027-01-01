@@ -8,7 +8,7 @@ _simorgh_setup() {
   # System version ships in the package (from repo-root VERSION);
   # fastfetch shows it via os-release. Fallback is only for a
   # damaged package and is drift-checked against VERSION in CI.
-  version="$(cat "$root/usr/share/simorgh/VERSION" 2>/dev/null || echo 0.4.3)"
+  version="$(cat "$root/usr/share/simorgh/VERSION" 2>/dev/null || echo 0.4.4)"
   cat > "$root/etc/os-release" <<OSREL
 NAME="Simorgh"
 PRETTY_NAME="Simorgh $version"
@@ -64,7 +64,7 @@ OSREL
   pacman-key --populate simorgh >/dev/null 2>&1 || true
   # 0.4.1-0.4.2.1 slimmed other-vendor firmware/microcode via an
   # IgnorePkg include. That broke booting: grub.cfg still
-  # referenced the removed amd-ucode.img. Reverted in 0.4.3:
+  # referenced the removed amd-ucode.img. Reverted in 0.4.4:
   # both microcode packages are core dependencies again, and the
   # stale include/ignore file are removed here on upgrade.
   if [ -f "$root/etc/pacman.conf" ]; then
