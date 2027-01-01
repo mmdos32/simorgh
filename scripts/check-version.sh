@@ -67,7 +67,7 @@ grep -q 'cat VERSION' build.sh \
 
 # Core tools live in /usr/bin, not /usr/local/bin.
 for tool in simorgh-update simorgh-rollback simorgh-apply-branding \
-            simorgh-check-updates simorgh-hardware; do
+            simorgh-check-updates; do
   [ -f "packages/simorgh-core/files/usr/bin/$tool" ] \
     || bad "core tool missing from usr/bin: $tool"
   [ ! -e "packages/simorgh-core/files/usr/local/bin/$tool" ] \

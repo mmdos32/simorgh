@@ -7,7 +7,7 @@ iso_application="Simorgh Live"
 # ISO file name carries the system version (repo-root VERSION,
 # the single source) plus the build date:
 # simorgh-<version>-<YYYY.MM.DD>-x86_64.iso
-_simorgh_version="$(cat "$(dirname "${BASH_SOURCE[0]}")/../VERSION" 2>/dev/null || echo 0.4.2.1)"
+_simorgh_version="$(cat "$(dirname "${BASH_SOURCE[0]}")/../VERSION" 2>/dev/null || echo 0.4.3)"
 iso_version="${_simorgh_version}-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="simorgh"
 buildmodes=('iso')

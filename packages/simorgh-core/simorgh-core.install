@@ -8,7 +8,7 @@ _simorgh_setup() {
   # System version ships in the package (from repo-root VERSION);
   # fastfetch shows it via os-release. Fallback is only for a
   # damaged package and is drift-checked against VERSION in CI.
-  version="$(cat "$root/usr/share/simorgh/VERSION" 2>/dev/null || echo 0.4.2.1)"
+  version="$(cat "$root/usr/share/simorgh/VERSION" 2>/dev/null || echo 0.4.3)"
   cat > "$root/etc/os-release" <<OSREL
 NAME="Simorgh"
 PRETTY_NAME="Simorgh $version"
@@ -62,11 +62,28 @@ OSREL
     fi
   fi
   pacman-key --populate simorgh >/dev/null 2>&1 || true
-  # Firmware/microcode for other vendors must not be downloaded
-  # on update. Only writes the ignore list here; removal happens
-  # in simorgh-update, after its pre-update snapshot.
-  if [ -f "$root/etc/pacman.conf" ] && ! grep -q 'simorgh-hardware.conf' "$root/etc/pacman.conf"; then
-    sed -i '/^\[options\]/a Include = /etc/pacman.d/simorgh-hardware.conf' "$root/etc/pacman.conf"
+  # 0.4.1-0.4.2.1 slimmed other-vendor firmware/microcode via an
+  # IgnorePkg include. That broke booting: grub.cfg still
+  # referenced the removed amd-ucode.img. Reverted in 0.4.3:
+  # both microcode packages are core dependencies again, and the
+  # stale include/ignore file are removed here on upgrade.
+  if [ -f "$root/etc/pacman.conf" ]; then
+    sed -i '\#^Include = /etc/pacman.d/simorgh-hardware.conf$#d' \
+      "$root/etc/pacman.conf"
+  fi
+  rm -f "$root/etc/pacman.d/simorgh-hardware.conf"
+  # If grub.cfg references a boot file that no longer exists,
+  # regenerate it so the next boot cannot fail on a stale initrd
+  # line. Real systems only (unit tests use a fake root).
+  if [ -z "$root" ] && [ -f /boot/grub/grub.cfg ] \
+     && command -v grub-mkconfig >/dev/null 2>&1; then
+    _missing=0
+    for _f in $(awk '/^[[:space:]]*initrd[[:space:]]/ {for (i=2;i<=NF;i++) print $i}' /boot/grub/grub.cfg); do
+      [ -e "/boot$_f" ] || _missing=1
+    done
+    if [ "$_missing" -eq 1 ]; then
+      grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
+    fi
   fi
   # Core tools moved /usr/local/bin -> /usr/bin in 0.4.2. Pacman
   # removes the old owned copies on upgrade; drop unowned leftovers
@@ -76,10 +93,6 @@ OSREL
               simorgh-doctor simorgh-check-updates simorgh-hardware; do
     rm -f "$root/usr/local/bin/$tool"
   done
-  if [ -x "$root/usr/bin/simorgh-hardware" ]; then
-    SIMORGH_IGNORE_CONF="$root/etc/pacman.d/simorgh-hardware.conf" \
-      "$root/usr/bin/simorgh-hardware" --write-ignore >/dev/null 2>&1 || true
-  fi
   # VM guest agents (QEMU/KVM, GNOME Boxes, VirtualBox, VMware).
   # They only do anything inside their hypervisor.
   systemctl enable qemu-guest-agent.service spice-vdagentd.service \

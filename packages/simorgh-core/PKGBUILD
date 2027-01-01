@@ -3,7 +3,7 @@ pkgname=simorgh-core
 # (scripts/build-packages.sh copies it next to this PKGBUILD when
 # building from a copied tree). simorgh-welcome and simorgh-keyring
 # version independently; only core carries the system version.
-pkgver="$(cat "$startdir/../../VERSION" 2>/dev/null || cat "$startdir/VERSION" 2>/dev/null || echo 0.4.2.1)"
+pkgver="$(cat "$startdir/../../VERSION" 2>/dev/null || cat "$startdir/VERSION" 2>/dev/null || echo 0.4.3)"
 pkgrel=1
 pkgdesc="Simorgh core: branding, defaults, fastfetch logo, simorgh-update"
 arch=('x86_64')
@@ -13,7 +13,8 @@ license=('MIT')
 depends=('simorgh-keyring' 'fastfetch' 'snapper' 'pacman-contrib'
          'libnotify' 'zram-generator'
          'qemu-guest-agent' 'spice-vdagent'
-         'virtualbox-guest-utils' 'open-vm-tools')
+         'virtualbox-guest-utils' 'open-vm-tools'
+         'amd-ucode' 'intel-ucode')
 install=simorgh-core.install
 backup=('etc/fastfetch/config.jsonc'
         'etc/sddm.conf.d/20-simorgh-theme.conf'
@@ -42,6 +43,5 @@ package() {
   chmod 755 "$pkgdir/usr/bin/simorgh-update" \
             "$pkgdir/usr/bin/simorgh-rollback" \
             "$pkgdir/usr/bin/simorgh-apply-branding" \
-            "$pkgdir/usr/bin/simorgh-check-updates" \
-            "$pkgdir/usr/bin/simorgh-hardware"
+            "$pkgdir/usr/bin/simorgh-check-updates"
 }

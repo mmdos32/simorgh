@@ -22,13 +22,13 @@ virtualization, creator and backup bundles included.
 
 Grab the ISO, one file:
 
-**[Download Simorgh ISO](https://downloads.simorghlinux.ir/simorgh-2026.12.24-x86_64.iso)**
+**[Download Simorgh ISO](https://downloads.simorghlinux.ir/simorgh-2027.01.01-x86_64.iso)**
 
 Check it against the
-[sha256](https://downloads.simorghlinux.ir/simorgh-2026.12.24-x86_64.iso.sha256):
+[sha256](https://downloads.simorghlinux.ir/simorgh-2027.01.01-x86_64.iso.sha256):
 
 ```sh
-sha256sum -c simorgh-2026.12.24-x86_64.iso.sha256
+sha256sum -c simorgh-2027.01.01-x86_64.iso.sha256
 ```
 
 The same ISO is mirrored on
@@ -48,8 +48,7 @@ That's it. A snapshot is taken first, then Arch and Simorgh update
 through pacman. No new ISO needed. Roll back with
 `sudo simorgh-rollback <number>`. Simorgh tells you when updates are
 waiting, and `simorgh-doctor` checks the system's health in one go.
-Updates only download firmware and microcode for hardware you
-actually have; `simorgh-hardware` shows what was skipped. Guest
+Guest
 agents for QEMU/KVM, GNOME Boxes, VirtualBox and VMware are
 included, so Simorgh resizes and shares the clipboard in a VM.
 

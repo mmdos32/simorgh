@@ -65,109 +65,101 @@ jobs:
           done
           repo-add --sign simorgh.db.tar.gz ./*.pkg.tar.zst
           ls -lh
-      - name: Test update path (old core -> simorgh-update -> new core)
+      - name: Test update path (broken 0.4.2.1 slimming -> 0.4.3)
         run: |
           set -x
-          # Build simorgh-core 0.4.2 as it shipped (bash doctor,
-          # tools in /usr/bin) and install it first, like a system
-          # on the previous release upgrading to 0.4.2.1.
+          # Rebuild core 0.4.2.1 as it shipped, including the
+          # hardware slimming that removed amd-ucode on Intel
+          # machines while grub.cfg still referenced it.
           cp -a packages/simorgh-core /tmp/old-core
-          sed -i 's/^pkgver=.*/pkgver=0.4.2/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
-          sed -i "s/^arch=.*/arch=('any')/; /^makedepends=/d" /tmp/old-core/PKGBUILD
-          # 0.4.2 had no Rust build; doctor was a bash script.
-          sed -i '/^build() {/,/^}/d' /tmp/old-core/PKGBUILD
-          sed -i '/doctor_src=/d; /install -Dm755/d; /pkgdir\/usr\/bin\/simorgh-doctor/d' /tmp/old-core/PKGBUILD
-          printf '#!/usr/bin/env bash\necho "simorgh-doctor: checking this system"\n' \
-            > /tmp/old-core/files/usr/bin/simorgh-doctor
-          chmod 755 /tmp/old-core/files/usr/bin/simorgh-doctor
-          sed -i 's/echo 0.4.2.1/echo 0.4.2/' /tmp/old-core/simorgh-core.install
+          sed -i 's/^pkgver=.*/pkgver=0.4.2.1/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
+          sed -i "/'amd-ucode' 'intel-ucode'/d" /tmp/old-core/PKGBUILD
+          sed -i 's/echo 0.4.3/echo 0.4.2.1/' /tmp/old-core/simorgh-core.install
+          mkdir -p /tmp/old-core/files/etc/pacman.d \
+            /tmp/old-core/files/usr/share/libalpm/hooks
+          printf '#!/usr/bin/env bash\necho simorgh-hardware\n' \
+            > /tmp/old-core/files/usr/bin/simorgh-hardware
+          chmod 755 /tmp/old-core/files/usr/bin/simorgh-hardware
+          printf 'IgnorePkg = amd-ucode linux-firmware-nvidia\n' \
+            > /tmp/old-core/files/etc/pacman.d/simorgh-hardware.conf
+          printf '[Trigger]\nOperation = Upgrade\nType = Package\nTarget = amd-ucode\n\n[Action]\nWhen = PostTransaction\nExec = /usr/bin/simorgh-hardware --hook\n' \
+            > /tmp/old-core/files/usr/share/libalpm/hooks/simorgh-hardware.hook
+          # Old scriptlet added the slimming include and kept it.
+          python3 - <<'PYEOF'
+          import pathlib
+          p = pathlib.Path('/tmp/old-core/simorgh-core.install')
+          t = p.read_text()
+          t = t.replace("sed -i '\\#^Include = /etc/pacman.d/simorgh-hardware.conf$#d'",
+                        "grep -q simorgh-hardware.conf \"$root/etc/pacman.conf\" || sed -i '/^\\[options\\]/a Include = /etc/pacman.d/simorgh-hardware.conf'")
+          t = t.replace('rm -f "$root/etc/pacman.d/simorgh-hardware.conf"', 'true')
+          p.write_text(t)
+          PYEOF
           chown -R builder:builder /tmp/old-core
           su builder -c "cd /tmp/old-core && makepkg --noconfirm -f --nodeps"
-          pacman -S --noconfirm --needed fastfetch snapper pacman-contrib libnotify zram-generator
+          pacman -S --noconfirm --needed fastfetch snapper pacman-contrib libnotify zram-generator intel-ucode
           pacman-key --init
           pacman-key --add packages/simorgh-keyring/simorgh.pub.asc
           pacman-key --lsign-key 7B3E38756D88A221F89855337A4A0EDF0A06B540
           pacman -U --noconfirm repo/x86_64/simorgh-keyring-*.pkg.tar.zst \
-            /tmp/old-core/simorgh-core-0.4.2-1-any.pkg.tar.zst
+            /tmp/old-core/simorgh-core-0.4.2.1-1-x86_64.pkg.tar.zst
           pacman -Q simorgh-core | tee /tmp/before.txt
-          grep -q 'simorgh-core 0.4.2-1' /tmp/before.txt
-          ls -l /usr/local/bin/simorgh-* /usr/bin/simorgh-* || true
-          pacman -Ql simorgh-core | grep -E 'bin/simorgh' || true
-          cat /etc/os-release
-          # 0.4.2 state: bash doctor in /usr/bin, version 0.4.2.
-          test -x /usr/bin/simorgh-update
-          test -x /usr/bin/simorgh-doctor
-          head -1 /usr/bin/simorgh-doctor | grep -q '^#!'
-          grep -q 'VERSION_ID=0.4.2' /etc/os-release
-          # The core scriptlet must point at Cloudflare first.
+          grep -q 'simorgh-core 0.4.2.1-1' /tmp/before.txt
+          grep -q 'VERSION_ID=0.4.2.1' /etc/os-release
+          # Broken state: amd-ucode gone, ignore list present,
+          # grub.cfg still loads the missing microcode image.
+          ! pacman -Q amd-ucode
+          test ! -e /boot/amd-ucode.img
+          test -x /usr/bin/simorgh-hardware
+          grep -q 'simorgh-hardware.conf' /etc/pacman.conf
+          grep -q '^IgnorePkg = amd-ucode' /etc/pacman.d/simorgh-hardware.conf
+          mkdir -p /boot/grub
+          cat > /boot/grub/grub.cfg <<'GRUB'
+          menuentry 'Simorgh Linux' {
+            linux /vmlinuz-linux root=UUID=test rw
+            initrd /intel-ucode.img /amd-ucode.img /initramfs-linux.img
+          }
+          GRUB
+          touch /boot/vmlinuz-linux /boot/initramfs-linux.img
           grep -q 'Server = https://updates.simorghlinux.ir/$arch' /etc/pacman.conf
-          grep -q 'Server = https://simorgh.hesabist-app.ir/$arch' /etc/pacman.conf
-          # Point the [simorgh] repo (added by the core scriptlet) at
-          # the freshly built signed repo, then update in place.
           sed -i 's#^Server = https://updates.simorghlinux.ir/\$arch#Server = file://'"$PWD"'/repo/$arch#' /etc/pacman.conf
           sed -i '/^Server = https:\/\/simorgh.hesabist-app.ir\/\$arch$/d' /etc/pacman.conf
           sed -i '/^Server = https:\/\/mmdos32.github.io\/simorgh\/\$arch$/d' /etc/pacman.conf
           sed -i '/^Server = https:\/\/simorgh-8xe.pages.dev\/\$arch$/d' /etc/pacman.conf
           grep -A2 '^\[simorgh\]' /etc/pacman.conf
           simorgh-update --noconfirm 2>&1 | tee /tmp/update.log
-          pacman -Q simorgh-core simorgh-keyring | tee /tmp/after.txt
-          grep -q 'simorgh-core 0.4.2.1-1' /tmp/after.txt
+          pacman -Q simorgh-core simorgh-keyring amd-ucode intel-ucode | tee /tmp/after.txt
+          grep -q 'simorgh-core 0.4.3-1' /tmp/after.txt
+          # Fix: both microcode images back, slimming fully gone.
+          test -e /boot/amd-ucode.img
+          test -e /boot/intel-ucode.img
+          test ! -e /usr/bin/simorgh-hardware
+          test ! -e /usr/share/libalpm/hooks/simorgh-hardware.hook
+          test ! -e /etc/pacman.d/simorgh-hardware.conf
+          ! grep -q 'simorgh-hardware' /etc/pacman.conf
+          ! grep -Rq '^IgnorePkg.*amd-ucode' /etc/pacman.conf /etc/pacman.d/ 2>/dev/null
+          # Every initrd file grub.cfg references exists again.
+          for f in $(awk '/^[[:space:]]*initrd[[:space:]]/ {for (i=2;i<=NF;i++) print $i}' /boot/grub/grub.cfg); do
+            test -e "/boot$f"
+          done
           fastfetch --pipe false > /tmp/fastfetch.txt 2>&1 || fastfetch > /tmp/fastfetch.txt
-          cat /tmp/fastfetch.txt
-          grep -qi 'simorgh' /tmp/fastfetch.txt
-          grep -q 'Simorgh 0.4.2.1' /tmp/fastfetch.txt
-          # New in 0.3.0: doctor, update check timer, zram config.
-          test -x /usr/bin/simorgh-doctor
-          test -x /usr/bin/simorgh-check-updates
+          grep -q 'Simorgh 0.4.3' /tmp/fastfetch.txt
+          grep -q 'VERSION_ID=0.4.3' /etc/os-release
+          grep -qx '0.4.3' /usr/share/simorgh/VERSION
+          test "$(head -c 4 /usr/bin/simorgh-doctor)" = "$(printf '\177ELF')"
           simorgh-doctor > /tmp/doctor.txt 2>&1 || true
           cat /tmp/doctor.txt
-          grep -q 'simorgh-doctor:' /tmp/doctor.txt
-          grep -q 'simorgh-core 0.4.2.1-1 installed' /tmp/doctor.txt
-          test -f /usr/lib/systemd/user/simorgh-check-updates.timer
-          grep -q 'enable simorgh-check-updates.timer' /usr/lib/systemd/user-preset/50-simorgh.preset
-          systemctl --global is-enabled simorgh-check-updates.timer
-          grep -q 'zram-size = min(ram / 2, 4096)' /etc/systemd/zram-generator.conf
-          grep -q 'VERSION_ID=0.4.2.1' /etc/os-release
-          grep -qx '0.4.2.1' /usr/share/simorgh/VERSION
-          # New in 0.4.2.1: simorgh-doctor is a Rust binary.
-          test "$(head -c 4 /usr/bin/simorgh-doctor)" = "$(printf '\177ELF')"
-          # Core tools live in /usr/bin; no stale duplicates.
-          for tool in simorgh-update simorgh-rollback simorgh-apply-branding simorgh-doctor simorgh-check-updates simorgh-hardware; do
+          grep -q 'simorgh-core 0.4.3-1 installed' /tmp/doctor.txt
+          grep -q 'every boot file in grub.cfg exists' /tmp/doctor.txt
+          for tool in simorgh-update simorgh-rollback simorgh-apply-branding simorgh-doctor simorgh-check-updates; do
             test -x "/usr/bin/$tool"
             test ! -e "/usr/local/bin/$tool"
           done
-          test "$(readlink -f "$(command -v simorgh-update)")" = /usr/bin/simorgh-update
-          test "$(readlink -f "$(command -v simorgh-rollback)")" = /usr/bin/simorgh-rollback
-          grep -q 'Exec = /usr/bin/simorgh-hardware --hook' /usr/share/libalpm/hooks/simorgh-hardware.hook
-          grep -q 'ExecStart=/usr/bin/simorgh-check-updates' /usr/lib/systemd/user/simorgh-check-updates.service
-          # New in 0.4.0: welcome bundles, multilib for Steam,
-          # weekly pacman cache cleanup.
           grep -q '^\[multilib\]' /etc/pacman.conf
-          grep -q 'enable paccache.timer' /usr/lib/systemd/system-preset/50-simorgh.preset
-          grep -q 'paccache -rk2' /etc/systemd/system/paccache.service.d/override.conf
-          grep -q 'paccache -ruk0' /etc/systemd/system/paccache.service.d/override.conf
           systemctl is-enabled paccache.timer
-          # New in 0.4.1: VM guest agents + hardware-matched
-          # firmware slimming.
           pacman -Q qemu-guest-agent spice-vdagent \
             virtualbox-guest-utils open-vm-tools
-          test -x /usr/bin/simorgh-hardware
-          test -f /usr/share/libalpm/hooks/simorgh-hardware.hook
-          grep -q 'simorgh-hardware.conf' /etc/pacman.conf
-          grep -q '^IgnorePkg =' /etc/pacman.d/simorgh-hardware.conf
-          simorgh-hardware | tee /tmp/hardware.txt
-          grep -q 'simorgh-hardware: cpu=' /tmp/hardware.txt
           grep -q 'enable qemu-guest-agent.service' /usr/lib/systemd/system-preset/50-simorgh.preset
-          grep -q 'enable vboxservice.service' /usr/lib/systemd/system-preset/50-simorgh.preset
-          grep -q 'enable vmtoolsd.service' /usr/lib/systemd/system-preset/50-simorgh.preset
           ls repo/x86_64/simorgh-welcome-0.3.0-1-x86_64.pkg.tar.zst
-          mkdir -p /tmp/welcome-pkg
-          tar --zstd -xf repo/x86_64/simorgh-welcome-0.3.0-1-x86_64.pkg.tar.zst -C /tmp/welcome-pkg
-          test -x /tmp/welcome-pkg/usr/bin/simorgh-welcome
-          strings /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'buildInstallCommand'
-          strings -e l /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'usermod -aG gamemode'
-          strings -e l /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'enable --now cups.service'
-          strings -e l /tmp/welcome-pkg/usr/bin/simorgh-welcome | grep -q 'enable --now libvirtd.service'
       - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@v4

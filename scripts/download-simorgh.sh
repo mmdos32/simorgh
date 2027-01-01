@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Download Simorgh v0.1.0-experimental ISO (two parts, because GitHub
+# Download Simorgh v0.2.0-experimental ISO (two parts, because GitHub
 # release files are capped at 2 GiB), join them and verify the SHA256.
 # This script only downloads and checks the ISO in the current folder.
 # It does not install anything and does not write to any disk.
 set -euo pipefail
-TAG="v0.1.0-experimental"
-ISO="simorgh-2026.12.24-x86_64.iso"
+TAG="v0.2.0-experimental"
+ISO="simorgh-2027.01.01-x86_64.iso"
 BASE="https://github.com/mmdos32/simorgh/releases/download/$TAG"
 for f in "$ISO.part-00" "$ISO.part-01" "$ISO.sha256"; do
   echo "Downloading $f ..."

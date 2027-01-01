@@ -29,7 +29,7 @@ cp profile/profiledef.sh "$TMP/tree/profile/"
 cp profile/airootfs/etc/os-release "$TMP/tree/profile/airootfs/etc/"
 cp tools/simorgh-doctor/src/main.rs "$TMP/tree/tools/simorgh-doctor/src/"
 for tool in simorgh-update simorgh-rollback simorgh-apply-branding \
-            simorgh-check-updates simorgh-hardware; do
+            simorgh-check-updates; do
   touch "$TMP/tree/packages/simorgh-core/files/usr/bin/$tool"
 done
 

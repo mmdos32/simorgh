@@ -33,7 +33,6 @@ for bin in usr/bin/calamares usr/bin/rsync usr/bin/unsquashfs \
            usr/bin/simorgh-rollback \
            usr/bin/simorgh-update \
            usr/bin/simorgh-doctor \
-           usr/bin/simorgh-hardware \
            usr/bin/simorgh-check-updates \
            usr/bin/simorgh-apply-branding \
            usr/bin/snapper \

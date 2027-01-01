@@ -317,6 +317,45 @@ fn check_kernel(report: &mut Report) {
     }
 }
 
+/// Boot files grub.cfg loads via initrd lines, in order.
+fn grub_initrd_files(cfg: &str) -> Vec<&str> {
+    cfg.lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            match parts.next() {
+                Some("initrd") => Some(parts.collect::<Vec<_>>()),
+                _ => None,
+            }
+        })
+        .flatten()
+        .collect()
+}
+
+fn check_boot_files(report: &mut Report) {
+    // A stale initrd line (e.g. a removed microcode image) makes
+    // GRUB abort the boot, so every referenced file must exist.
+    let cfg_path = std::env::var("SIMORGH_GRUB_CFG")
+        .unwrap_or_else(|_| "/boot/grub/grub.cfg".to_string());
+    let boot_root = std::env::var("SIMORGH_BOOT_ROOT")
+        .unwrap_or_else(|_| "/boot".to_string());
+    let Ok(cfg) = fs::read_to_string(&cfg_path) else {
+        report.warn("grub.cfg not found, boot files not checked".to_string());
+        return;
+    };
+    let missing: Vec<&str> = grub_initrd_files(&cfg)
+        .into_iter()
+        .filter(|f| !Path::new(&format!("{boot_root}{f}")).exists())
+        .collect();
+    if missing.is_empty() {
+        report.ok("every boot file in grub.cfg exists".to_string());
+    } else {
+        report.fail(format!(
+            "grub.cfg references missing boot file(s): {} (run: sudo grub-mkconfig -o /boot/grub/grub.cfg)",
+            missing.join(" ")
+        ));
+    }
+}
+
 fn check_boot_time(report: &mut Report) {
     let (_, out) = run("systemd-analyze", &[]);
     match boot_time(&out) {
@@ -339,6 +378,7 @@ fn main() -> ExitCode {
     check_disk(&mut report);
     check_pacnew(&mut report);
     check_kernel(&mut report);
+    check_boot_files(&mut report);
     check_boot_time(&mut report);
     println!(
         "simorgh-doctor: {} ok, {} warning(s), {} failure(s)",
@@ -398,6 +438,16 @@ mod tests {
         assert_eq!(df_use_pct("Use%\n 42%\n"), 42);
         assert_eq!(df_use_pct(""), 0);
         assert_eq!(df_avail("Avail\n 12G\n"), "12G");
+    }
+
+    #[test]
+    fn grub_initrd_files_parses() {
+        let cfg = "menuentry 'Simorgh' {\n  linux /vmlinuz-linux root=UUID=x\n  initrd /intel-ucode.img /amd-ucode.img /initramfs-linux.img\n}\n";
+        assert_eq!(
+            grub_initrd_files(cfg),
+            ["/intel-ucode.img", "/amd-ucode.img", "/initramfs-linux.img"]
+        );
+        assert!(grub_initrd_files("").is_empty());
     }
 
     #[test]

@@ -2,17 +2,22 @@ name: release iso
 # Manual trigger only. Publishes the already-built ISO from a previous
 # build run to GitHub Releases, split into two parts under the 2 GiB
 # per-file limit, with SHA256 files and a download/join/verify script.
+# The single-file download lives on Internet Archive behind
+# downloads.simorghlinux.ir; this release is the mirror.
 on:
   workflow_dispatch:
     inputs:
       run_id:
         description: "Build run id holding the simorgh-iso artifact"
         required: true
-        default: "51586837264"
       tag:
         description: "Release tag"
         required: true
-        default: "v0.1.0-experimental"
+        default: "v0.2.0-experimental"
+      iso_name:
+        description: "Published ISO file name"
+        required: true
+        default: "simorgh-2027.01.01-x86_64.iso"
 permissions:
   contents: write
   actions: read
@@ -30,72 +35,79 @@ jobs:
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
       - name: Verify ISO hash and split into two parts
+        env:
+          ISO_NAME: ${{ inputs.iso_name }}
         run: |
           ls -lh out
           ISO="$(ls out/*.iso)"
           echo "ISO file: $ISO"
           sha256sum "$ISO"
-          echo "ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613  $ISO" | sha256sum -c -
+          # The build job recorded the hash next to the ISO.
+          (cd out && sha256sum -c sha256sums.txt)
+          HASH="$(sha256sum "$ISO" | awk '{print $1}')"
+          echo "ISO_HASH=$HASH" >> "$GITHUB_ENV"
           mkdir -p release
-          cp "$ISO" "release/simorgh-2026.12.24-x86_64.iso"
+          cp "$ISO" "release/$ISO_NAME"
           cd release
-          split -b 1900M -d simorgh-2026.12.24-x86_64.iso simorgh-2026.12.24-x86_64.iso.part-
-          rm simorgh-2026.12.24-x86_64.iso
-          echo "ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613  simorgh-2026.12.24-x86_64.iso" \
-            > simorgh-2026.12.24-x86_64.iso.sha256
-          sha256sum simorgh-2026.12.24-x86_64.iso.part-* > SHA256SUMS.txt
-          cat SHA256SUMS.txt simorgh-2026.12.24-x86_64.iso.sha256
+          split -b 1900M -d "$ISO_NAME" "$ISO_NAME.part-"
+          rm "$ISO_NAME"
+          echo "$HASH  $ISO_NAME" > "$ISO_NAME.sha256"
+          sha256sum "$ISO_NAME".part-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt "$ISO_NAME.sha256"
           ls -lh
           # Prove the parts join back to the exact same ISO.
-          cat simorgh-2026.12.24-x86_64.iso.part-00 simorgh-2026.12.24-x86_64.iso.part-01 \
-            > /tmp/joined.iso
-          echo "ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613  /tmp/joined.iso" | sha256sum -c -
+          cat "$ISO_NAME".part-* > /tmp/joined.iso
+          echo "$HASH  /tmp/joined.iso" | sha256sum -c -
           rm /tmp/joined.iso
           cp ../scripts/download-simorgh.sh .
           chmod +x download-simorgh.sh
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          ISO_NAME: ${{ inputs.iso_name }}
+          TAG: ${{ inputs.tag }}
         run: |
-          cat > /tmp/notes.md <<'NOTES'
-          # Simorgh v0.1.0 — experimental
+          cat > /tmp/notes.md <<NOTES
+          # Simorgh $TAG
 
-          The first Simorgh ISO: an Arch remaster with KDE Plasma, the
-          Calamares installer, Btrfs snapshots, and Persian support.
+          An Arch remaster with KDE Plasma, the Calamares installer,
+          Btrfs snapshots, and Persian support. System version
+          $(cat VERSION).
 
           ## Status
           - ✅ Boots, installs, and runs in a virtual machine.
           - ⚠️ Not tested on real hardware yet; use with care, on a test system.
           - UEFI only. Secure Boot is not supported in this release (turn it off).
 
-          ## Download (two parts)
-          GitHub caps release files at 2 GB, so the ISO ships in two parts.
+          ## Download
+          One file, direct:
+          https://downloads.simorghlinux.ir/$ISO_NAME
 
-          **Easy way:** download and run `download-simorgh.sh`; it fetches
-          both parts, joins them, and checks the hash:
+          Check it against the
+          [sha256](https://downloads.simorghlinux.ir/$ISO_NAME.sha256):
 
-          ```sh
-          chmod +x download-simorgh.sh
-          ./download-simorgh.sh
-          ```
+          \`\`\`sh
+          sha256sum -c $ISO_NAME.sha256
+          \`\`\`
 
-          **By hand:** download both parts and the hash file, then:
+          SHA256: \`$ISO_HASH\`
 
-          ```sh
-          cat simorgh-2026.12.24-x86_64.iso.part-00 simorgh-2026.12.24-x86_64.iso.part-01 > simorgh-2026.12.24-x86_64.iso
-          sha256sum -c simorgh-2026.12.24-x86_64.iso.sha256
-          ```
+          The parts below are a mirror (GitHub caps release files at
+          2 GB). Join them with \`download-simorgh.sh\` or by hand:
 
-          The hash check must print `OK`. SHA256 of the joined ISO:
-          `ef42985be5385906d3712f0c230b5f36ecff7e678a8090fa809f7aece6658613`
+          \`\`\`sh
+          cat $ISO_NAME.part-* > $ISO_NAME
+          sha256sum -c $ISO_NAME.sha256
+          \`\`\`
           NOTES
-          if gh release view "${{ inputs.tag }}" >/dev/null 2>&1; then
-            gh release upload "${{ inputs.tag }}" release/* --clobber
-            gh release edit "${{ inputs.tag }}" --notes-file /tmp/notes.md --prerelease
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+            gh release edit "$TAG" --notes-file /tmp/notes.md --prerelease \
+              --title "Simorgh $TAG"
           else
-            gh release create "${{ inputs.tag }}" release/* \
-              --title "Simorgh v0.1.0-experimental" \
+            gh release create "$TAG" release/* \
+              --title "Simorgh $TAG" \
               --notes-file /tmp/notes.md --prerelease
           fi
-          gh release view "${{ inputs.tag }}" --json url,assets \
+          gh release view "$TAG" --json url,assets \
             --jq '.url, (.assets[] | "\(.name) \(.size)")'

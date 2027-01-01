@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Unit tests for the simorgh-core install scriptlet: pacman.conf
-# server order, IgnorePkg include, multilib, os-release version,
+# server order, stale slimming cleanup, multilib, os-release,
 # old /usr/local/bin duplicate cleanup. Runs against a fake root
 # (SIMORGH_ROOT) with stubbed systemctl/pacman-key; no root needed.
 set -euo pipefail
@@ -26,12 +26,6 @@ make_root() { # make_root <dir> ; pacman.conf comes from stdin
   mkdir -p "$dir/etc/pacman.d" "$dir/usr/share/simorgh" \
     "$dir/usr/bin" "$dir/usr/local/bin"
   printf '%s\n' "$VERSION" > "$dir/usr/share/simorgh/VERSION"
-  # The real hardware tool, so --write-ignore runs for real
-  # against this machine's cpuinfo/PCI (content is not asserted,
-  # only that the managed file appears with an IgnorePkg line).
-  cp "$ROOT/packages/simorgh-core/files/usr/bin/simorgh-hardware" \
-    "$dir/usr/bin/simorgh-hardware"
-  chmod +x "$dir/usr/bin/simorgh-hardware"
   # Stale pre-0.4.2 duplicates that must be cleaned up.
   touch "$dir/usr/local/bin/simorgh-update" \
         "$dir/usr/local/bin/simorgh-doctor" \
@@ -78,12 +72,10 @@ https://simorgh-8xe.pages.dev/$arch
 https://mmdos32.github.io/simorgh/$arch'
 check "fresh: server order" \
   test "$(server_order "$conf")" = "$expected"
-check "fresh: IgnorePkg include under [options]" bash -c \
-  'awk "/^\[options\]/{getline; print}" "$1" | grep -qxF "Include = /etc/pacman.d/simorgh-hardware.conf"' _ "$conf"
-check "fresh: single hardware include" \
-  test "$(grep -c 'simorgh-hardware.conf' "$conf")" -eq 1
-check "fresh: hardware ignore file written" \
-  grep -q '^IgnorePkg =' "$TMP/fresh/etc/pacman.d/simorgh-hardware.conf"
+check "fresh: no slimming include" bash -c \
+  '! grep -q "simorgh-hardware" "$1"' _ "$conf"
+check "fresh: no slimming ignore file" \
+  test ! -e "$TMP/fresh/etc/pacman.d/simorgh-hardware.conf"
 check "fresh: multilib enabled" grep -qx '\[multilib\]' "$conf"
 check "fresh: os-release version" \
   grep -qx "VERSION_ID=$VERSION" "$TMP/fresh/etc/os-release"
@@ -138,6 +130,31 @@ check "older: updates domain prepended" \
   test "$(server_order "$TMP/older/etc/pacman.conf")" = "$expected"
 check "older: multilib appended when absent" \
   grep -qx '\[multilib\]' "$TMP/older/etc/pacman.conf"
+
+# --- broken slimming install (0.4.1-0.4.2.1): stale include ---
+make_root "$TMP/slimmed" <<'EOF'
+[options]
+Include = /etc/pacman.d/simorgh-hardware.conf
+Architecture = auto
+
+[simorgh]
+SigLevel = Required
+Server = https://updates.simorghlinux.ir/$arch
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[multilib]
+Include = /etc/pacman.d/mirrorlist
+EOF
+printf 'IgnorePkg = amd-ucode linux-firmware-nvidia\n' \
+  > "$TMP/slimmed/etc/pacman.d/simorgh-hardware.conf"
+run_scriptlet "$TMP/slimmed"
+run_scriptlet "$TMP/slimmed"
+check "slimmed: include removed" bash -c \
+  '! grep -q "simorgh-hardware" "$1"' _ "$TMP/slimmed/etc/pacman.conf"
+check "slimmed: ignore file removed" \
+  test ! -e "$TMP/slimmed/etc/pacman.d/simorgh-hardware.conf"
 
 [ "$fail" -eq 0 ] && echo "test-pacman-conf PASSED" \
   || { echo "test-pacman-conf FAILED"; exit 1; }

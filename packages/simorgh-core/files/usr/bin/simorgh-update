@@ -16,11 +16,20 @@ else
   echo "simorgh-update: no Snapper root config found, skipping snapshot"
 fi
 pacman -Syu "$@"
-# Drop firmware/microcode for hardware this machine does not
-# have, so future updates do not download it. The snapshot
-# above covers this removal too.
-if command -v simorgh-hardware >/dev/null 2>&1; then
-  simorgh-hardware --apply || echo "simorgh-update: WARNING hardware slimming failed" >&2
+# Boot safety: every file grub.cfg loads must exist. A stale
+# initrd line (e.g. a microcode image removed by an older
+# release) makes GRUB abort the boot; regenerate the config
+# instead of leaving an unbootable system behind.
+if [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null 2>&1; then
+  missing=0
+  for f in $(awk '/^[[:space:]]*initrd[[:space:]]/ {for (i=2;i<=NF;i++) print $i}' /boot/grub/grub.cfg); do
+    [ -e "/boot$f" ] || missing=1
+  done
+  if [ "$missing" -eq 1 ]; then
+    echo "simorgh-update: grub.cfg references a missing boot file, regenerating it"
+    grub-mkconfig -o /boot/grub/grub.cfg \
+      || echo "simorgh-update: WARNING grub-mkconfig failed" >&2
+  fi
 fi
 echo "simorgh-update: done"
 if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
