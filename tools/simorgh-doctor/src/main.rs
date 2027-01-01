@@ -336,8 +336,7 @@ fn check_boot_files(report: &mut Report) {
     // GRUB abort the boot, so every referenced file must exist.
     let cfg_path =
         std::env::var("SIMORGH_GRUB_CFG").unwrap_or_else(|_| "/boot/grub/grub.cfg".to_string());
-    let boot_root =
-        std::env::var("SIMORGH_BOOT_ROOT").unwrap_or_else(|_| "/boot".to_string());
+    let boot_root = std::env::var("SIMORGH_BOOT_ROOT").unwrap_or_else(|_| "/boot".to_string());
     let Ok(cfg) = fs::read_to_string(&cfg_path) else {
         report.warn("grub.cfg not found, boot files not checked".to_string());
         return;
