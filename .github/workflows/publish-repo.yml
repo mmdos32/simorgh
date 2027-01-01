@@ -73,7 +73,7 @@ jobs:
           # machines while grub.cfg still referenced it.
           cp -a packages/simorgh-core /tmp/old-core
           sed -i 's/^pkgver=.*/pkgver=0.4.2.1/; s/^pkgrel=.*/pkgrel=1/' /tmp/old-core/PKGBUILD
-          sed -i "/'amd-ucode' 'intel-ucode'/d" /tmp/old-core/PKGBUILD
+          sed -i "s/.*'amd-ucode' 'intel-ucode').*/)/" /tmp/old-core/PKGBUILD
           sed -i 's/echo 0.4.3/echo 0.4.2.1/' /tmp/old-core/simorgh-core.install
           mkdir -p /tmp/old-core/files/etc/pacman.d \
             /tmp/old-core/files/usr/share/libalpm/hooks
