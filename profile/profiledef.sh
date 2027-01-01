@@ -27,7 +27,5 @@ file_permissions=(
   ["/usr/local/bin/simorgh-install-cleanup.sh"]="0:0:755"
   ["/usr/local/bin/simorgh-install-test.py"]="0:0:755"
   ["/usr/local/bin/simorgh-snapper-setup.sh"]="0:0:755"
-  ["/usr/bin/simorgh-rollback"]="0:0:755"
-  ["/usr/bin/simorgh-apply-branding"]="0:0:755"
   ["/etc/skel/Desktop/install-simorgh.desktop"]="0:0:755"
 )
