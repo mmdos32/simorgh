@@ -13,8 +13,7 @@ license=('MIT')
 depends=('simorgh-keyring' 'fastfetch' 'snapper' 'pacman-contrib'
          'libnotify' 'zram-generator'
          'qemu-guest-agent' 'spice-vdagent'
-         'virtualbox-guest-utils' 'open-vm-tools'
-         'amd-ucode' 'intel-ucode')
+         'virtualbox-guest-utils' 'open-vm-tools')
 install=simorgh-core.install
 backup=('etc/fastfetch/config.jsonc'
         'etc/sddm.conf.d/20-simorgh-theme.conf'

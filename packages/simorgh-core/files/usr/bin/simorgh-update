@@ -16,6 +16,13 @@ else
   echo "simorgh-update: no Snapper root config found, skipping snapshot"
 fi
 pacman -Syu "$@"
+# Both microcode packages always stay installed. They are not a
+# hard core dependency: on slimmed 0.4.1-0.4.2.1 systems the stale
+# IgnorePkg entry blocks that dependency and the fixing upgrade
+# itself fails to resolve. The core scriptlet removed the ignore
+# list during the upgrade above, so install them explicitly now.
+pacman -S --needed --noconfirm amd-ucode intel-ucode \
+  || echo "simorgh-update: WARNING microcode install failed" >&2
 # Boot safety: every file grub.cfg loads must exist. A stale
 # initrd line (e.g. a microcode image removed by an older
 # release) makes GRUB abort the boot; regenerate the config
