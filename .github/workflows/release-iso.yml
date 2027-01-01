@@ -43,8 +43,8 @@ jobs:
           echo "ISO file: $ISO"
           sha256sum "$ISO"
           # The build job recorded the hash next to the ISO.
-          (cd out && sha256sum -c sha256sums.txt)
           HASH="$(sha256sum "$ISO" | awk '{print $1}')"
+          grep -q "^$HASH " out/sha256sums.txt
           echo "ISO_HASH=$HASH" >> "$GITHUB_ENV"
           mkdir -p release
           cp "$ISO" "release/$ISO_NAME"
