@@ -94,6 +94,7 @@ jobs:
           t = t.replace('rm -f "$root/etc/pacman.d/simorgh-hardware.conf"', 'true')
           p.write_text(t)
           PYEOF
+          cp -a tools/simorgh-doctor /tmp/old-core/simorgh-doctor-src
           chown -R builder:builder /tmp/old-core
           su builder -c "cd /tmp/old-core && makepkg --noconfirm -f --nodeps"
           pacman -S --noconfirm --needed fastfetch snapper pacman-contrib libnotify zram-generator intel-ucode
